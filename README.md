@@ -1,4 +1,4 @@
-# KoMeet --- Instructions 
+# KoMeet - Instructions 
 
 ## 1. Objectif
 
