@@ -49,7 +49,7 @@ data class AppConfig(
             val randomUserApiUrl = get("RANDOM_USER_API_URL", "https://randomuser.me/api/")
             val randomUserNationality = get("RANDOM_USER_NATIONALITY", "fr")
             val randomUserImportCount = get("RANDOM_USER_IMPORT_COUNT", "50").toIntOrNull() ?: 50
-            val randomUserSeed = get("RANDOM_USER_SEED", "komeet")
+            val randomUserSeed = get("RANDOM_USER_SEED", "komeet2027")
             val autoImportOnStartup = get("AUTO_IMPORT_ON_STARTUP", "true").toBoolean()
             val corsRaw = get("CORS_ALLOWED_HOSTS", "*")
             val corsAllowedHosts = corsRaw.split(",").map { it.trim() }.filter { it.isNotEmpty() }

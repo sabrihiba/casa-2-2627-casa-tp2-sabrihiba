@@ -1,18 +1,24 @@
+
 package fr.unica.miage.komeet.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val TinderFlame = Color(0xFFFD297B)
-val TinderCoral = Color(0xFFFF5864)
-val TinderPeach = Color(0xFFFF655B)
-val TinderOrange = Color(0xFFFF7E47)
+// Palette principale : violet et rose
+val TinderFlame = Color(0xFF7C3AED)
+val TinderCoral = Color(0xFFDB2777)
+val TinderPeach = Color(0xFFA78BFA)
+val TinderOrange = Color(0xFFF472B6)
 
-val DarkGray = Color(0xFF21262E)
-val LightGray = Color(0xFFF0F2F5)
+// Couleurs de fond
+val DarkGray = Color(0xFF171326)
+val LightGray = Color(0xFFF7F5FC)
 val CardBackground = Color(0xFFFFFFFF)
-val TextPrimary = Color(0xFF1E293B)
-val TextSecondary = Color(0xFF64748B)
 
-val LikeGreen = Color(0xFF20D994)
-val PassRed = Color(0xFFFF4458)
-val SuperlikeBlue = Color(0xFF2BB4F6)
+// Couleurs du texte
+val TextPrimary = Color(0xFF241B35)
+val TextSecondary = Color(0xFF706780)
+
+// Couleurs des actions
+val LikeGreen = Color(0xFF059669)
+val PassRed = Color(0xFFE11D48)
+val SuperlikeBlue = Color(0xFF6366F1)

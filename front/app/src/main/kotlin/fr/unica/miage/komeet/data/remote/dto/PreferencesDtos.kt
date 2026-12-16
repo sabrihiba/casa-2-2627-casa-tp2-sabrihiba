@@ -8,12 +8,14 @@ data class PreferencesDto(
     val maxAge: Int? = null,
     val country: String? = null,
     val updatedAt: String = "",
-    val userId: String? = null
+    val userId: String? = null,
+    val gender: String? = null
 )
 
 @Serializable
 data class UpdatePreferencesRequest(
     val minAge: Int? = null,
     val maxAge: Int? = null,
-    val country: String? = null
+    val country: String? = null,
+    val gender: String? = null
 )

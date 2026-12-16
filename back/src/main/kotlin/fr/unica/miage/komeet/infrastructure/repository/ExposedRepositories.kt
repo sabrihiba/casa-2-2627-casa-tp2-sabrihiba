@@ -128,28 +128,53 @@ class ExposedProfileRepository(private val db: Database) : ProfileRepository {
     }
 }
 
-class ExposedPreferencesRepository(private val db: Database) : PreferencesRepository {
+class ExposedPreferencesRepository(
+    private val db: Database
+) : PreferencesRepository {
+
     override fun findByUserId(userId: String) = transaction(db) {
-        Preferences.selectAll().where { Preferences.userId eq userId }.singleOrNull()?.let {
-            UserPreferences(
-                it[Preferences.userId],
-                it[Preferences.minAge],
-                it[Preferences.maxAge],
-                it[Preferences.country],
-                Instant.parse(it[Preferences.updatedAt])
-            )
-        }
+
+        Preferences.selectAll()
+            .where { Preferences.userId eq userId }
+            .singleOrNull()
+            ?.let {
+
+                UserPreferences(
+                    userId = it[Preferences.userId],
+                    minAge = it[Preferences.minAge],
+                    maxAge = it[Preferences.maxAge],
+                    country = it[Preferences.country],
+                    gender = it[Preferences.gender],
+                    updatedAt = Instant.parse(
+                        it[Preferences.updatedAt]
+                    )
+                )
+            }
     }
 
-    override fun save(preferences: UserPreferences) = transaction(db) {
-        Preferences.upsert(Preferences.userId) {
-            it[userId] = preferences.userId; it[minAge] = preferences.minAge; it[maxAge] =
-            preferences.maxAge; it[country] = preferences.country; it[updatedAt] = preferences.updatedAt.toString()
-        }; preferences
-    }
+    override fun save(preferences: UserPreferences) =
+        transaction(db) {
+
+            Preferences.upsert(Preferences.userId) {
+
+                it[Preferences.userId] = preferences.userId
+                it[Preferences.minAge] = preferences.minAge
+                it[Preferences.maxAge] = preferences.maxAge
+                it[Preferences.country] = preferences.country
+                it[Preferences.gender] = preferences.gender
+                it[Preferences.updatedAt] =
+                    preferences.updatedAt.toString()
+            }
+
+            preferences
+        }
 
     override fun deleteByUserId(userId: String) =
-        transaction(db) { Preferences.deleteWhere { Preferences.userId eq userId } > 0 }
+        transaction(db) {
+            Preferences.deleteWhere {
+                Preferences.userId eq userId
+            } > 0
+        }
 }
 
 class ExposedImportMetadataRepository(private val db: Database) : ImportMetadataRepository {

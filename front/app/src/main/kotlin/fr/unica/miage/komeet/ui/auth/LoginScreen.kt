@@ -66,6 +66,7 @@ fun LoginScreen(
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
+            viewModel.resetState()
             onLoginSuccess()
         }
     }

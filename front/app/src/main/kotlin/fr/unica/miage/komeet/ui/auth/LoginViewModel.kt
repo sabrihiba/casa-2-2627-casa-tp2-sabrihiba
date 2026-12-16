@@ -14,39 +14,89 @@ class LoginViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
-    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    val uiState: StateFlow<LoginUiState> =
+        _uiState.asStateFlow()
 
     fun onEmailChange(newEmail: String) {
-        _uiState.update { it.copy(email = newEmail, errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                email = newEmail,
+                errorMessage = null
+            )
+        }
     }
 
     fun onPasswordChange(newPassword: String) {
-        _uiState.update { it.copy(password = newPassword, errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                password = newPassword,
+                errorMessage = null
+            )
+        }
     }
 
     fun togglePasswordVisibility() {
-        _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+        _uiState.update {
+            it.copy(
+                isPasswordVisible = !it.isPasswordVisible
+            )
+        }
     }
 
     fun login() {
+
         val state = _uiState.value
+
+        if (state.isLoading) return
+
         if (state.email.isBlank() || state.password.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Veuillez renseigner votre email et mot de passe.") }
+
+            _uiState.update {
+                it.copy(
+                    errorMessage = "Veuillez renseigner votre email et mot de passe."
+                )
+            }
+
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = authRepository.login(state.email, state.password)
+
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    isSuccess = false,
+                    errorMessage = null
+                )
+            }
+
+            val result = authRepository.login(
+                state.email,
+                state.password
+            )
+
             result.fold(
+
                 onSuccess = {
-                    _uiState.update { it.copy(isLoading = false, isSuccess = true) }
-                },
-                onFailure = { error ->
+
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Échec de connexion. Vérifiez vos identifiants."
+                            isSuccess = true,
+                            password = ""
+                        )
+                    }
+                },
+
+                onFailure = { error ->
+
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSuccess = false,
+                            errorMessage = error.message
+                                ?: "Échec de connexion. Vérifiez vos identifiants."
                         )
                     }
                 }

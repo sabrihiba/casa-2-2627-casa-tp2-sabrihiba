@@ -1,3 +1,4 @@
+
 package fr.unica.miage.komeet.di
 
 import fr.unica.miage.komeet.data.local.SessionDataStore
@@ -10,26 +11,65 @@ import fr.unica.miage.komeet.data.repository.ProfileRepositoryImpl
 import fr.unica.miage.komeet.ui.auth.LoginViewModel
 import fr.unica.miage.komeet.ui.auth.RegisterViewModel
 import fr.unica.miage.komeet.ui.discovery.DiscoveryViewModel
+import fr.unica.miage.komeet.ui.favorites.FavoritesViewModel
+import fr.unica.miage.komeet.ui.profile.ProfileDetailViewModel
+import fr.unica.miage.komeet.ui.preferences.PreferencesViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModule = module {
+
     // Session locale & Token DataStore
-    single { SessionDataStore(androidContext()) }
+    single {
+        SessionDataStore(androidContext())
+    }
 
     // Client HTTP Ktor 3
-    single { createKtorClient(get()) }
+    single {
+        createKtorClient(get())
+    }
 
-    // Source distante (API KoMeet)
-    single { KoMeetRemoteSource(get()) }
+    // Source distante
+    single {
+        KoMeetRemoteSource(get())
+    }
 
-    // Dépôts (Repositories)
-    single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
-    single<ProfileRepository> { ProfileRepositoryImpl(get()) }
+    // Repositories
+    single<AuthRepository> {
+        AuthRepositoryImpl(get(), get())
+    }
 
-    // ViewModels injectés avec Koin
-    viewModel { LoginViewModel(get()) }
-    viewModel { RegisterViewModel(get()) }
-    viewModel { DiscoveryViewModel(get(), get()) }
+    single<ProfileRepository> {
+        ProfileRepositoryImpl(get())
+    }
+
+    // Authentification
+    viewModel {
+        LoginViewModel(get())
+    }
+
+    viewModel {
+        RegisterViewModel(get())
+    }
+
+    // Découverte
+    viewModel {
+        DiscoveryViewModel(get(), get())
+    }
+
+    // Jalon 3 : Favoris
+    viewModel {
+        FavoritesViewModel(get())
+    }
+
+    // Jalon 4 : Fiche détaillée
+    viewModel {
+        ProfileDetailViewModel(get())
+    }
+
+    // Jalon 4 : Préférences
+    viewModel {
+        PreferencesViewModel(get())
+    }
 }
