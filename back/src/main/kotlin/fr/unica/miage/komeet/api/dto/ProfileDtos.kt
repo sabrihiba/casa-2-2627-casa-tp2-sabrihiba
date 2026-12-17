@@ -29,7 +29,12 @@ data class ProfileDto(
     val thumbnailUrl: String,
     val pictureUrl: String,
     val source: String,
-    val createdAt: String
+    val createdAt: String,
+    val personality: String? = null,
+    val biography: String? = null,
+    val interests: String? = null,
+    val occupation: String? = null,
+    val conversationStyle: String? = null
 )
 
 fun Location.toDto(): LocationDto = LocationDto(
@@ -55,5 +60,10 @@ fun Profile.toDto(): ProfileDto = ProfileDto(
     thumbnailUrl = thumbnailUrl,
     pictureUrl = pictureUrl,
     source = source,
-    createdAt = createdAt.toString()
+    createdAt = createdAt.toString(),
+    personality = personality,
+    biography = biography,
+    interests = interests,
+    occupation = occupation,
+    conversationStyle = conversationStyle
 )

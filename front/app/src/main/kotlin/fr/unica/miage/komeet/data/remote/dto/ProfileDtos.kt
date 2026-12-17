@@ -28,7 +28,12 @@ data class ProfileDto(
     val pictureUrl: String,
     val source: String = "randomuser",
     val sourceId: String? = null,
-    val createdAt: String
+    val createdAt: String,
+    val personality: String? = null,
+    val biography: String? = null,
+    val interests: String? = null,
+    val occupation: String? = null,
+    val conversationStyle: String? = null
 )
 
 @Serializable
@@ -38,7 +43,6 @@ data class PaginationDto(
     val totalItems: Long = 0,
     val totalPages: Int = 1
 ) {
-    // Alias pour la rétrocompatibilité si un composant utilise totalCount
     val totalCount: Long
         get() = totalItems
 }

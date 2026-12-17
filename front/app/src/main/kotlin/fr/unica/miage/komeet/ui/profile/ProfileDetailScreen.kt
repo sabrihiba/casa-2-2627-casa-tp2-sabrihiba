@@ -1,4 +1,3 @@
-
 package fr.unica.miage.komeet.ui.profile
 
 import android.content.Intent
@@ -36,6 +35,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -197,7 +199,7 @@ fun ProfileDetailScreen(
                                         "${profile.lastName}, " +
                                         "${profile.age} ans, " +
                                         "de ${profile.location.city} " +
-                                        "sur KoMeet !"
+                                        "sur KoMeet, un personnage virtuel !"
 
                             val intent = Intent(
                                 Intent.ACTION_SEND
@@ -339,6 +341,10 @@ fun ProfileDetailContent(
         Spacer(
             modifier = Modifier.height(24.dp)
         )
+
+        CharacterDetailsCard(profile)
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Informations personnelles
         Card(
@@ -645,4 +651,96 @@ fun DetailInfoRow(
         color = MaterialTheme.colorScheme.onSurface
             .copy(alpha = 0.08f)
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CharacterDetailsCard(profile: ProfileDto) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(50)
+            ) {
+                Text(
+                    text = "Personnage virtuel · IA",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                text = "À propos de moi",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = profile.biography?.takeIf { it.isNotBlank() }
+                    ?: "Biographie non disponible.",
+                style = MaterialTheme.typography.bodyLarge
+            )
+            HorizontalDivider()
+            CharacterField("Personnalité", profile.personality)
+            CharacterField("Activité", profile.occupation)
+            val interests = profile.interests.orEmpty()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            Text(
+                text = "Centres d’intérêt",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            if (interests.isEmpty()) {
+                Text("Non renseignés", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    interests.forEach { interest ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = interest.replaceFirstChar { it.uppercase() },
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            CharacterField("Style de conversation", profile.conversationStyle)
+        }
+    }
+}
+
+@Composable
+private fun CharacterField(label: String, value: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = value?.takeIf { it.isNotBlank() } ?: "Non renseigné",
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }

@@ -98,6 +98,21 @@ sans recréer la base de données.
 
 Ces informations serviront de contexte à l'intelligence artificielle
 afin de produire des conversations personnalisées et cohérentes.
+#### Justification du choix technique
+
+Nous avons choisi une génération déterministe en Kotlin plutôt
+qu'une génération des biographies par Gemini afin de :
+
+- Réduire le nombre d'appels à l'API Gemini.
+- Garantir la stabilité des personnalités.
+- Réduire les coûts et le temps de traitement.
+- Assurer la cohérence entre les descriptions et les conversations.
+
+Le système repose sur dix archétypes de personnalité fictifs,
+avec des variations dans les centres d'intérêt.
+
+Gemini sera utilisé pour générer les réponses personnalisées
+pendant les conversations.
 ### 6.3. Fonctionnalités prévues
 
 - Enrichissement des profils existants avec des caractéristiques fictives et persistantes.
@@ -110,6 +125,29 @@ afin de produire des conversations personnalisées et cohérentes.
 - Identification des interlocuteurs comme profils virtuels IA.
 - Gestion des erreurs et des temps de réponse du service IA.
 
+### Affichage des personnages virtuels
+
+Les profils enrichis sont récupérés depuis SQLite
+via le repository Exposed et exposés par l'API REST Ktor.
+
+Les DTO du backend et du frontend ont été enrichis
+avec cinq nouveaux attributs :
+
+- personality
+- biography
+- interests
+- occupation
+- conversationStyle
+
+L'interface Jetpack Compose affiche désormais les
+personnalités sur les cartes de découverte et les
+informations complètes dans les fiches détaillées.
+
+Les profils sont identifiés comme des personnages
+virtuels afin de distinguer les futures conversations
+générées par intelligence artificielle.
+
+Les fonctionnalités du TD2 sont conservées.
 ### 6.4. Possibilités d'évolution
 
 - Conversations vocales avec Speech-to-Text et Text-to-Speech.

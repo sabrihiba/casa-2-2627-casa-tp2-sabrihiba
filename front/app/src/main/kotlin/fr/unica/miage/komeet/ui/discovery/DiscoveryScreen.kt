@@ -1,4 +1,3 @@
-
 package fr.unica.miage.komeet.ui.discovery
 
 import androidx.compose.foundation.background
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -404,8 +404,8 @@ fun ProfileCard(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.85f)
+                                Color.Black.copy(alpha = 0.32f),
+                                Color.Black.copy(alpha = 0.92f)
                             )
                         )
                     )
@@ -531,15 +531,52 @@ fun ProfileCard(
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                // Numéro de téléphone
-                if (!profile.phone.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Personnage virtuel · IA",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .background(
+                            Color.White.copy(alpha = 0.20f),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                )
 
+                profile.personality?.takeIf { it.isNotBlank() }?.let { personality ->
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "📞 ${profile.phone}",
-                        color = Color.White.copy(alpha = 0.75f),
-                        style = MaterialTheme.typography.bodySmall
+                        text = personality,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                profile.occupation?.takeIf { it.isNotBlank() }?.let { occupation ->
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = occupation,
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                profile.biography?.takeIf { it.isNotBlank() }?.let { biography ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = biography,
+                        color = Color.White.copy(alpha = 0.90f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

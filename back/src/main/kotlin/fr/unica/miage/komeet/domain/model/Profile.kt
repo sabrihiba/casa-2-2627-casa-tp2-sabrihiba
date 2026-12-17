@@ -24,7 +24,12 @@ data class Profile(
     val pictureUrl: String,
     val source: String,
     val sourceId: String?,
-    val createdAt: Instant
+    val createdAt: Instant,
+    val personality: String? = null,
+    val biography: String? = null,
+    val interests: String? = null,
+    val occupation: String? = null,
+    val conversationStyle: String? = null
 ) {
     val country: String get() = location.country
     val city: String get() = location.city
