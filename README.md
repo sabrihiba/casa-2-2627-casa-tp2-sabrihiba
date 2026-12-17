@@ -80,6 +80,24 @@ L'utilisateur pourra discuter avec les profils virtuels sélectionnés dans ses 
 
 L'intégration de Gemini sera réalisée exclusivement dans le backend. La clé API sera configurée par variable d'environnement et ne sera jamais publiée sur GitHub.
 
+### Enrichissement des profils
+
+Chaque profil représente un personnage virtuel disposant :
+
+- De traits de personnalité.
+- D'une biographie fictive.
+- De centres d'intérêt.
+- D'un domaine professionnel.
+- D'un style de conversation.
+
+Les personnalités sont générées en Kotlin de manière déterministe
+à partir des identifiants des profils et enregistrées dans SQLite.
+
+Une migration automatique permet de conserver les données du TD2
+sans recréer la base de données.
+
+Ces informations serviront de contexte à l'intelligence artificielle
+afin de produire des conversations personnalisées et cohérentes.
 ### 6.3. Fonctionnalités prévues
 
 - Enrichissement des profils existants avec des caractéristiques fictives et persistantes.
