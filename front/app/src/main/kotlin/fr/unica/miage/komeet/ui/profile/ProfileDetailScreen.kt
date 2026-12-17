@@ -673,7 +673,7 @@ private fun CharacterDetailsCard(profile: ProfileDto) {
                 shape = RoundedCornerShape(50)
             ) {
                 Text(
-                    text = "Personnage virtuel · IA",
+                    text = "",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.labelMedium,

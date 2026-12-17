@@ -534,7 +534,7 @@ fun ProfileCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Personnage virtuel · IA",
+                    text = "",
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,

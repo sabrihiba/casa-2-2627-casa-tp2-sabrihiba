@@ -42,8 +42,6 @@ object Profiles : Table("ProfileEntity") {
     val sourceId = varchar("sourceId", 128).nullable()
     val createdAt = varchar("createdAt", 40)
 
-    // TD3 : informations des personnages virtuels
-
     val personality = text("personality").nullable()
     val biography = text("biography").nullable()
     val interests = text("interests").nullable()
@@ -84,7 +82,78 @@ object ImportMetadata : Table("ImportMetadataEntity") {
     override val primaryKey = PrimaryKey(id)
 }
 
-// Ajouter automatiquement un caractère aux profils non enrichis.
+// Correspondance entre les personnalités masculines et féminines.
+
+private val femininePersonalities = mapOf(
+
+    "Créatif, romantique et attentionné" to
+        "Créative, romantique et attentionnée",
+
+    "Dynamique, aventurier et sociable" to
+        "Dynamique, aventurière et sociable",
+
+    "Curieux, intelligent et réfléchi" to
+        "Curieuse, intelligente et réfléchie",
+
+    "Drôle, optimiste et extraverti" to
+        "Drôle, optimiste et extravertie",
+
+    "Calme, sensible et empathique" to
+        "Calme, sensible et empathique",
+
+    "Ambitieux, indépendant et déterminé" to
+        "Ambitieuse, indépendante et déterminée",
+
+    "Gourmand, généreux et convivial" to
+        "Gourmande, généreuse et conviviale",
+
+    "Discret, observateur et mystérieux" to
+        "Discrète, observatrice et mystérieuse",
+
+    "Sportif, persévérant et positif" to
+        "Sportive, persévérante et positive",
+
+    "Passionné, artistique et rêveur" to
+        "Passionnée, artistique et rêveuse"
+)
+
+// Accorder les personnalités des profils féminins existants.
+
+private fun correctFemininePersonalities(): Int {
+
+    val femaleProfiles = Profiles.selectAll()
+        .where {
+            Profiles.gender.lowerCase() eq "female"
+        }
+        .map {
+            it[Profiles.id] to it[Profiles.personality]
+        }
+
+    var correctedCount = 0
+
+    femaleProfiles.forEach { (profileId, currentPersonality) ->
+
+        val correctedPersonality = currentPersonality?.let {
+            femininePersonalities[it]
+        }
+
+        if (
+            correctedPersonality != null &&
+            correctedPersonality != currentPersonality
+        ) {
+
+            Profiles.update({ Profiles.id eq profileId }) {
+                it[personality] = correctedPersonality
+            }
+
+            correctedCount++
+        }
+    }
+
+    return correctedCount
+}
+
+// Enrichir automatiquement les nouveaux profils.
 
 fun enrichMissingProfiles(): Int {
 
@@ -111,6 +180,14 @@ fun enrichMissingProfiles(): Int {
             it[conversationStyle] = character.conversationStyle
         }
     }
+
+    // Corriger les anciens et les nouveaux profils féminins.
+
+    val correctedCount = correctFemininePersonalities()
+
+    println(
+        "[KoMeet TD3] $correctedCount personnalites accordees."
+    )
 
     return profileIds.size
 }
@@ -149,16 +226,12 @@ object DatabaseFactory {
                 ImportMetadata
             )
 
-            // Migration TD2 : conserver la préférence de genre.
-
             ensureColumns(
                 "UserPreferencesEntity",
                 mapOf(
                     "gender" to "VARCHAR(16)"
                 )
             )
-
-            // Migration TD3 : enrichissement des profils.
 
             ensureColumns(
                 "ProfileEntity",
@@ -211,7 +284,7 @@ object DatabaseFactory {
                 )
 
                 println(
-                    "[KoMeet TD3] Colonne ajoutée : " +
+                    "[KoMeet TD3] Colonne ajoutee : " +
                         "$tableName.$columnName"
                 )
             }
