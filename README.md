@@ -42,3 +42,69 @@ Une partie du front Android est déjà prête à l'emploi dans le dossier
 
 Suivez les instructions du [front/README.md](./front/README.md) pour savoir quel travail vous avez à faire. 
 
+---
+
+## 5. TD2 — KoMeet v1
+
+Le TD2 complète l'application mobile KoMeet avec les fonctionnalités suivantes :
+
+- Authentification des utilisateurs.
+- Découverte et consultation des profils.
+- Gestion des favoris.
+- Préférences de recherche par âge, pays et genre.
+- Personnalisation de l'interface graphique.
+- Communication avec le backend Ktor.
+- Persistance des données avec SQLite.
+
+La version finale est disponible dans la release `tp2`.
+
+## 6. TD3 — KoMeet v2 (en cours)
+
+### 6.1. Objectif
+
+Faire évoluer KoMeet vers une application intégrant une intelligence artificielle conversationnelle.
+
+L'utilisateur pourra discuter avec les profils virtuels sélectionnés dans ses favoris. Chaque profil possédera une personnalité, une biographie, des centres d'intérêt et un style de conversation distincts.
+
+### 6.2. Choix techniques
+
+- Kotlin et Jetpack Compose pour l'application Android.
+- Architecture MVVM pour la gestion des écrans.
+- Navigation 3 pour la navigation.
+- Koin pour l'injection de dépendances.
+- Ktor pour le backend et les communications HTTP.
+- SQLite et Exposed pour la persistance.
+- Google Gemini API pour la génération des réponses conversationnelles.
+- Prompt Engineering pour la personnalisation des réponses.
+- Authentification JWT pour la sécurisation des conversations.
+
+L'intégration de Gemini sera réalisée exclusivement dans le backend. La clé API sera configurée par variable d'environnement et ne sera jamais publiée sur GitHub.
+
+### 6.3. Fonctionnalités prévues
+
+- Enrichissement des profils existants avec des caractéristiques fictives et persistantes.
+- Affichage des biographies et personnalités dans l'application.
+- Conversations avec les profils favoris.
+- Réponses naturelles, bienveillantes et adaptées au caractère de chaque profil.
+- Cohérence entre le descriptif du profil et ses réponses.
+- Enregistrement et récupération de l'historique des conversations.
+- Interface de messagerie intégrée à l'application Android.
+- Identification des interlocuteurs comme profils virtuels IA.
+- Gestion des erreurs et des temps de réponse du service IA.
+
+### 6.4. Possibilités d'évolution
+
+- Conversations vocales avec Speech-to-Text et Text-to-Speech.
+- Résumé automatique des conversations longues.
+- Prise en charge de plusieurs fournisseurs IA.
+- Personnalisation avancée des profils virtuels.
+- Recherche dans l'historique des conversations.
+
+### 6.5. Livraison
+
+- Repository GitHub commun aux TD2 et TD3.
+- Release `tp2` pour la version initiale.
+- Release `tp3` pour la version conversationnelle.
+- Vidéo de démonstration du produit fonctionnel.
+
+Date limite : 3 janvier 2027.
