@@ -82,8 +82,6 @@ object ImportMetadata : Table("ImportMetadataEntity") {
     override val primaryKey = PrimaryKey(id)
 }
 
-// Correspondance entre les personnalités masculines et féminines.
-
 private val femininePersonalities = mapOf(
 
     "Créatif, romantique et attentionné" to
@@ -116,8 +114,6 @@ private val femininePersonalities = mapOf(
     "Passionné, artistique et rêveur" to
         "Passionnée, artistique et rêveuse"
 )
-
-// Accorder les personnalités des profils féminins existants.
 
 private fun correctFemininePersonalities(): Int {
 
@@ -153,8 +149,6 @@ private fun correctFemininePersonalities(): Int {
     return correctedCount
 }
 
-// Enrichir automatiquement les nouveaux profils.
-
 fun enrichMissingProfiles(): Int {
 
     val profileIds = Profiles.selectAll()
@@ -181,8 +175,6 @@ fun enrichMissingProfiles(): Int {
         }
     }
 
-    // Corriger les anciens et les nouveaux profils féminins.
-
     val correctedCount = correctFemininePersonalities()
 
     println(
@@ -201,10 +193,12 @@ object DatabaseFactory {
         }
 
         val actualPath = if (path == ":memory:") {
+
             File.createTempFile(
                 "komeet-exposed-",
                 ".db"
             ).absolutePath
+
         } else {
             path
         }
@@ -223,7 +217,9 @@ object DatabaseFactory {
                 Profiles,
                 Favorites,
                 Preferences,
-                ImportMetadata
+                ImportMetadata,
+                Conversations,
+                ChatMessages
             )
 
             ensureColumns(
@@ -249,6 +245,10 @@ object DatabaseFactory {
             println(
                 "[KoMeet TD3] $enrichedCount profils enrichis."
             )
+
+            println(
+                "[KoMeet TD3] Tables des conversations et messages initialisees."
+            )
         }
 
         return db
@@ -270,6 +270,7 @@ object DatabaseFactory {
             }
 
             names
+
         } ?: error(
             "Impossible de lire la structure de $tableName"
         )

@@ -148,6 +148,27 @@ virtuels afin de distinguer les futures conversations
 générées par intelligence artificielle.
 
 Les fonctionnalités du TD2 sont conservées.
+
+### Gestion des conversations et de l'historique
+
+Le TD3 introduit deux nouvelles tables SQLite :
+
+- ConversationEntity : association entre un utilisateur
+  et un personnage virtuel.
+- ChatMessageEntity : stockage des messages échangés.
+
+Chaque utilisateur possède une conversation distincte
+avec chaque personnage.
+
+Les messages contiennent leur rôle (USER ou ASSISTANT),
+leur contenu et leur date de création.
+
+Un repository basé sur Exposed permet de créer,
+récupérer et supprimer les conversations ainsi que
+d'enregistrer et consulter leur historique.
+
+L'historique est conçu pour fournir un contexte aux
+futures réponses générées par Gemini.
 ### 6.4. Possibilités d'évolution
 
 - Conversations vocales avec Speech-to-Text et Text-to-Speech.
