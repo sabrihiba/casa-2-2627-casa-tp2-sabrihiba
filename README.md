@@ -17,7 +17,7 @@ MeetMe est la version personnalisée de KoMeet réalisée pour le TD3 MAD-AI. L�
 
 ## Première installation sous Windows
 
-Utilisez la [version corrective TP3.1](https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba/releases/tag/TP3.1) ou la branche `main`. Prérequis · JDK 21, Android Studio, SDK Android 36 et un émulateur Android 8 ou ultérieur. Les deux Gradle Wrappers sont fournis.
+Utilisez la [release tp3 à jour](https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba/releases/tag/TP3) ou la branche `main`. Prérequis · JDK 21, Android Studio, SDK Android 36 et un émulateur Android 8 ou ultérieur. Les deux Gradle Wrappers sont fournis.
 
 ```powershell
 git clone https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba.git
