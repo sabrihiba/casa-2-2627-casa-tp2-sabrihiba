@@ -169,6 +169,38 @@ d'enregistrer et consulter leur historique.
 
 L'historique est conçu pour fournir un contexte aux
 futures réponses générées par Gemini.
+
+### Intégration de Gemini AI
+
+KoMeet v2 utilise Google Gemini pour générer les réponses
+des personnages virtuels.
+
+#### Choix techniques
+
+- Modèle : Gemini 3.5 Flash-Lite.
+- Communication : API REST.
+- Client HTTP : Ktor Client avec CIO.
+- Sérialisation : Kotlinx Serialization.
+- Interface d'abstraction : ChatAiClient.
+- Implémentation : GeminiClient.
+
+#### Sécurité
+
+La clé API est configurée via GEMINI_API_KEY et le modèle
+via GEMINI_MODEL.
+
+Aucune clé API n'est stockée dans le code source
+ou dans l'application Android.
+
+#### Possibilités d'évolution
+
+- Intégration d'autres modèles de langage.
+- Utilisation d'un LLM local.
+- Mémoire conversationnelle avancée.
+- Streaming des réponses.
+
+Documentation :
+https://ai.google.dev/api/generate-content
 ### 6.4. Possibilités d'évolution
 
 - Conversations vocales avec Speech-to-Text et Text-to-Speech.
