@@ -15,35 +15,44 @@ MeetMe est la version personnalisée de KoMeet réalisée pour le TD3 MAD-AI. L�
   <img src="docs/screenshots/messagerie-sombre.png" alt="Conversation avec Gaëtan en mode sombre" width="205">
 </p>
 
-## Lancer sous Windows
+## Première installation sous Windows
 
-Prérequis · JDK 21, Android Studio, SDK Android 36 et un émulateur Android 8 ou ultérieur. Le dépôt contient les deux Gradle Wrappers.
+Utilisez la [version corrective TP3.1](https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba/releases/tag/TP3.1) ou la branche `main`. Prérequis · JDK 21, Android Studio, SDK Android 36 et un émulateur Android 8 ou ultérieur. Les deux Gradle Wrappers sont fournis.
 
 ```powershell
 git clone https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba.git
 cd casa-2-2627-casa-tp2-sabrihiba
 cd back
-Copy-Item .env.example .env
+.\setup.ps1
+.\run.ps1
 ```
 
-Renseignez éventuellement `GEMINI_API_KEY` et `JWT_SECRET` dans le fichier local `back/.env`. Les variables d’environnement priment sur ce fichier. Laissez la clé Gemini vide pour explorer les profils, favoris, préférences et historiques sur une installation qui en possède déjà. L’envoi affiche alors le message « Gemini n’est pas configuré sur le serveur ».
+Le script prépare `back/.env` et crée une clé JWT aléatoire si nécessaire. Il propose d’activer Gemini quand aucune clé utilisable n’est configurée. Répondez `o` et saisissez votre propre clé Google AI Studio dans la saisie masquée. La clé reste dans le fichier local `.env`, ignoré par Git. Vous pouvez choisir de continuer sans Gemini ou exécuter `.\setup.ps1 -SansGemini` pour une installation sans invite. Si une clé existe déjà dans l’environnement et que le fichier local n’en contient aucune, `setup.ps1` la conserve dans `.env`.
 
-```powershell
-.\gradlew.bat run
-```
+Ouvrez ensuite `front` dans Android Studio, sélectionnez JDK 21 pour Gradle, démarrez un émulateur et exécutez la configuration `app`. Android contacte `http://10.0.2.2:8080`. Créez un compte une fois, ajoutez un personnage aux favoris puis choisissez **Discuter**.
+
+## Lancements suivants
+
+Depuis `back`, exécutez simplement `.\run.ps1` ou `.\gradlew.bat run` et lancez MeetMe depuis Android Studio. Le serveur réutilise la clé JWT de `.env`, donc les sessions valides restent utilisables après redémarrage. Les comptes, favoris et conversations restent dans SQLite.
+
+Les variables d’environnement priment sur `.env`, puis viennent les valeurs par défaut. `.env.example` documente les réglages facultatifs.
 
 | Variable | Valeur ou usage |
 | --- | --- |
-| `HOST`, `PORT` | `127.0.0.1`, `8080` par défaut |
-| `DATABASE_PATH` | `data/komeet.db`, relatif à `back`. Pour réutiliser la base du TP3, indiquez `data/komeet-new.db`. |
-| `JWT_SECRET` | Secret aléatoire d’au moins 32 octets pour conserver les sessions au redémarrage. Sans valeur, le serveur local génère un secret temporaire au démarrage. |
-| `GEMINI_API_KEY` | Clé Google AI Studio, dans le backend uniquement |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` par défaut |
-| `PROFILE_SEED_SOURCE` | `bundled` pour le catalogue fourni, `randomuser` pour l’ancien import |
-| `AUTO_IMPORT_ON_STARTUP` | `true` pour initialiser une base vide |
-| `RANDOM_USER_IMPORT_COUNT` | `50` par défaut, nombre maximal de personnages à importer |
+| `MEETME_ENV` | `development` par défaut. En `production`, fournissez un JWT secret privé et persistant, y compris pour une écoute locale. |
+| `HOST`, `PORT` | `127.0.0.1` et `8080` par défaut |
+| `DATABASE_PATH` | Chemin relatif à `back` ou absolu. Sans valeur explicite, MeetMe reprend `data/komeet-new.db` si elle existe, sinon utilise `data/komeet.db`. |
+| `JWT_SECRET` | Clé locale générée et conservée dans `.env`. En production ou pour écouter hors de la boucle locale, fournissez un secret privé d’au moins 32 octets. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Clé propre à l’installation, côté serveur. Modèle `gemini-3.5-flash-lite` par défaut. |
+| `PROFILE_SEED_SOURCE`, `AUTO_IMPORT_ON_STARTUP` | Catalogue embarqué `bundled` et import sur base vide activé par défaut. |
+| `RANDOM_USER_IMPORT_COUNT`, `RANDOM_USER_SEED` | Jusqu’à 50 personnages. Seed `komeet2027` pour le mode d’import facultatif `randomuser`. |
 
-Ouvrez le dossier `front` dans Android Studio, sélectionnez JDK 21 pour Gradle, démarrez un émulateur et exécutez la configuration `app`. Android contacte le serveur via `http://10.0.2.2:8080`. Créez un compte, ajoutez un personnage aux favoris, puis ouvrez **Favoris**, **Discuter**.
+### Dépannage
+
+- **Secret JWT invalide** · En développement local, relancez `.\setup.ps1`. Une variable d’environnement invalide est prioritaire. Retirez-la avec `Remove-Item Env:JWT_SECRET` si vous souhaitez revenir à la clé locale. Une ancienne configuration d’exemple qui écoute sur toutes les interfaces est ramenée en boucle locale lors de sa migration.
+- **Compte ou historique absent** · Vérifiez le chemin SQLite affiché au démarrage. Une variable ou une ligne `DATABASE_PATH` explicite reste prioritaire.
+- **Gemini indisponible** · Sans clé, les profils, favoris, préférences et historiques restent accessibles. L’envoi indique que Gemini n’est pas configuré. Relancez `.\setup.ps1` pour activer Gemini ou modifiez `GEMINI_MODEL` dans `.env`.
+- **Scripts bloqués ou port occupé** · Lancez un script du dépôt avec `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1` si nécessaire. Après installation, `.\gradlew.bat run` peut lancer directement le serveur. Si le port 8080 est occupé, libérez-le ou configurez le même port dans le serveur et l’URL de l’application Android.
 
 Pour un téléphone physique connecté en USB, activez le débogage USB, exécutez `adb reverse tcp:8080 tcp:8080` et compilez depuis `front` avec `.\gradlew.bat :app:installDebug -PmeetmeApiUrl=http://127.0.0.1:8080`. Pour un déploiement réseau, configurez une URL HTTPS avec la même propriété Gradle et un JWT secret propre au déploiement.
 

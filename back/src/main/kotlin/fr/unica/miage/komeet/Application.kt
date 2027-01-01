@@ -32,6 +32,7 @@ import io.ktor.server.plugins.calllogging.CallLogging
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
+import kotlin.system.exitProcess
 
 fun Application.komeetModule(
     config: AppConfig,
@@ -67,7 +68,12 @@ fun main() {
     val logger =
         LoggerFactory.getLogger("fr.unica.miage.komeet.Main")
 
-    val config = AppConfig.load()
+    val config = try {
+        AppConfig.load()
+    } catch (error: IllegalArgumentException) {
+        logger.error(error.message)
+        exitProcess(1)
+    }
 
     logger.info("Starting MeetMe API server...")
     logger.info("Database path: ${config.databasePath}")

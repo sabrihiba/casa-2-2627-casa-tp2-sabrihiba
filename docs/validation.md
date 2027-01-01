@@ -1,5 +1,16 @@
 # Validation de MeetMe TP3
 
+## Validation du correctif TP3.1
+
+- Un premier `gradlew.bat run` dans une copie isolée sans `.env` ni variables MeetMe a créé la clé JWT locale et la base SQLite. Les 50 profils enrichis et les 50 portraits étaient accessibles. Le chat sans clé Gemini a renvoyé HTTP 503 avec `AI_NOT_CONFIGURED`.
+- `setup.ps1` a conservé la clé JWT et enregistré la clé Gemini déjà fournie à l’environnement. La branche interactive a été vérifiée avec une saisie simulée de type `SecureString` et une clé de test. Relancer le script n’a pas redemandé de clé.
+- Deux autres démarrages, avec `run.ps1` et `gradlew.bat run` dans de nouveaux processus PowerShell, ont accepté le JWT initial et retrouvé le même compte, le favori et l’historique. Le chat a utilisé Gemini réel et a conservé les accents et l’emoji du message.
+- Une copie de `komeet-new.db` a été sélectionnée automatiquement. Tous les champs d’origine des comptes, profils, favoris, préférences, conversations et messages ont été comparés après lancement. La base originale a été ouverte en lecture seule.
+- Sur le Pixel 7 virtuel, MeetMe a retrouvé le compte, le favori et la conversation Gemini. Après relance d’Android, la session était toujours ouverte et l’historique restait accessible.
+- **38 tests backend réussis** dans la suite standard, avec le test Gemini opt-in sauté. Le parcours REST a exercé Gemini réel séparément. Les **12 tests Android debug et 12 tests release** ont été réexécutés avec succès. La tâche Gradle `assembleDebug` a également réussi.
+
+## Validation initiale du TP3
+
 ## Backend et API
 
 - `gradlew.bat build installDist --offline` a réussi. La suite comporte **32 tests réussis** et un test réel Gemini désactivé par défaut. Les tests SQLite utilisent des fichiers temporaires.

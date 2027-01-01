@@ -12,4 +12,11 @@ dependencies {
  implementation(libs.bcrypt); implementation(libs.dotenv); implementation(libs.logback.classic)
  testImplementation(libs.junit.jupiter); testImplementation(libs.junit.jupiter.api); testRuntimeOnly(libs.junit.jupiter.engine); testRuntimeOnly(libs.junit.platform.launcher); testImplementation(libs.ktor.server.test.host); testImplementation(libs.sqlite.jdbc)
 }
+tasks.register<JavaExec>("setupLocal") {
+    group = "application"
+    description = "Initialise la configuration locale de MeetMe"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("fr.unica.miage.komeet.config.LocalSetupKt")
+}
+
 tasks.test { useJUnitPlatform() }
