@@ -484,21 +484,6 @@ fun ProfileCard(
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Personnage IA",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .background(
-                            Color.White.copy(alpha = 0.20f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                )
-
                 profile.personality?.takeIf { it.isNotBlank() }?.let { personality ->
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(

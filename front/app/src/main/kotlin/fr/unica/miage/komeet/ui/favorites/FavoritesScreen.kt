@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -14,12 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.unica.miage.komeet.data.remote.dto.ProfileDto
-import fr.unica.miage.komeet.ui.components.CharacterBadge
 import fr.unica.miage.komeet.ui.components.CharacterPortrait
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,13 +84,12 @@ fun FavoritesScreen(
 @Composable
 private fun FavoriteCard(profile: ProfileDto, removing: Boolean, onChat: () -> Unit, onDetails: () -> Unit, onRemove: () -> Unit) {
     ElevatedCard(colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Box(Modifier.fillMaxWidth().clickable(onClickLabel = "Voir le profil", onClick = onDetails)) {
-            CharacterPortrait(profile, Modifier.fillMaxWidth().aspectRatio(1.10f))
-            Surface(
-                modifier = Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(50)),
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) { CharacterBadge(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
-        }
+        CharacterPortrait(
+            profile,
+            Modifier.fillMaxWidth()
+                .aspectRatio(1.10f)
+                .clickable(onClickLabel = "Voir le profil", onClick = onDetails)
+        )
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text("${profile.firstName} ${profile.lastName}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${profile.age} ans · ${profile.location.city}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
