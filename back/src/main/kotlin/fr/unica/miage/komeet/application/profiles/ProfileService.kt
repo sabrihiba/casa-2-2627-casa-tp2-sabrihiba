@@ -72,6 +72,12 @@ class ProfileService(
         )
     }
 
+    fun passProfile(userId: String, profileId: String) {
+        if (!profileRepository.pass(userId, profileId)) throw ProfileNotFoundException(profileId)
+    }
+
+    fun resetPassedProfiles(userId: String): Int = profileRepository.resetPassed(userId)
+
     fun getProfileById(id: String): ProfileDto {
         val profile = profileRepository.findById(id)
             ?: throw ProfileNotFoundException(id)

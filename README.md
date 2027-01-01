@@ -6,8 +6,11 @@ MeetMe est la version personnalisée de KoMeet réalisée pour le TD3 MAD-AI. L�
 
 - **TP2** · Inscription, connexion et déconnexion, découverte, fiches détaillées, favoris et filtres par âge, pays et genre.
 - **TP3** · Cinquante personnages adultes avec portraits, personnalité, biographie, activité, centres d’intérêt et style conversationnel. Les favoris donnent accès à la messagerie et au récapitulatif des conversations.
+- **Découverte** · Les profils passés, ajoutés aux favoris ou déjà contactés sont exclus par compte avant l’application de la pagination. Les filtres d’âge, de genre et de pays suivent les préférences enregistrées. Une fiche simplement consultée reste disponible.
 - **Messagerie** · Réponses Gemini ancrées dans le profil, historique paginé, réessai en cas d’erreur, suppression avec confirmation et récupération de l’historique après redémarrage.
-- **Identité visuelle** · Logo à deux bulles, icône et écran de lancement MeetMe, portraits en grand format, raccourcis en bas de l’écran et palettes lavande et prune adaptées aux modes clair et sombre.
+- **Apparence** · Dans **Profil → Apparence**, choisissez **Mode clair**, **Mode sombre** ou **Suivre le système**. Le thème s’applique immédiatement à toute l’application et le choix reste enregistré sur l’appareil.
+
+Quand la découverte est terminée, **Revoir les profils passés** réinitialise uniquement les passages. Les favoris et conversations restent dans leurs onglets. L’en-tête de conversation affiche la photo et le nom du personnage. Sa fiche indique qu’il est virtuel. Les [captures du mode clair](docs/screenshots/apparence-clair.webp) et du [mode sombre](docs/screenshots/apparence-sombre.webp) montrent le sélecteur dans l’application.
 
 <p>
   <img src="docs/screenshots/decouverte.png" alt="Découverte des personnages sur Android" width="205">
@@ -69,7 +72,7 @@ flowchart LR
 
 Navigation 3 sépare l’inscription et la connexion des écrans du compte. Koin injecte les ViewModels et les repositories. Android conserve la session dans DataStore. Le client Ktor efface le jeton et les données de session quand une requête authentifiée reçoit un 401 pour ce même jeton. La navigation revient alors à la connexion. Une réponse tardive d’une session précédente ne peut pas effacer la nouvelle session.
 
-Le serveur Ktor vérifie la signature, l’émetteur, l’audience, l’expiration et l’existence du compte. Exposed applique les migrations SQLite sur place. Les tables `ConversationEntity` et `ChatMessageEntity` isolent chaque paire compte–personnage. Les messages sont ordonnés par identifiant, et la suppression d’un compte ou d’un personnage entraîne celle des échanges liés. Un envoi relancé avec le même UUID renvoie le même échange.
+Le serveur Ktor vérifie la signature, l’émetteur, l’audience, l’expiration et l’existence du compte. Exposed applique les migrations SQLite sur place. La table `DiscoveryInteractionEntity` mémorise les passages et les rencontres par compte. Elle reprend les favoris présents et les conversations qui contiennent déjà des messages. Une rencontre enregistrée reste exclue de Découverte après le retrait du favori ou la suppression de l’historique. Les passages effectués avant cette version étaient locaux à l’écran et ne peuvent pas être récupérés. Les tables `ConversationEntity` et `ChatMessageEntity` isolent chaque paire compte–personnage. Les messages sont ordonnés par identifiant, et la suppression d’un compte ou d’un personnage entraîne celle des échanges liés. Un envoi relancé avec le même UUID renvoie le même échange.
 
 ### Gemini et mémoire
 
@@ -90,6 +93,9 @@ Pour compléter ou remplacer un portrait, générer une photo d’adulte fictif 
 | `GET /health` | État du serveur et de SQLite |
 | `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | Création du compte et obtention d’un JWT |
 | `GET /api/v1/profiles`, `GET /api/v1/profiles/{id}` | Catalogue et profil enrichi |
+| `GET /api/v1/discovery` | Liste paginée des profils disponibles pour le compte et ses préférences |
+| `PUT /api/v1/discovery/passed/{profileId}` | Enregistrement d’un passage |
+| `DELETE /api/v1/discovery/passed` | Réinitialisation des passages du compte |
 | `GET /api/v1/favorites`, `POST/DELETE /api/v1/favorites/{profileId}` | Gestion des favoris |
 | `GET/PUT /api/v1/preferences` | Filtres de découverte |
 | `GET /api/v1/chat` | Conversations actives du compte |

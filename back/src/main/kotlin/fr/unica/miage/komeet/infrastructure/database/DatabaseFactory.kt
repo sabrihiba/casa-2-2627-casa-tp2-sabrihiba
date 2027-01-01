@@ -220,7 +220,8 @@ object DatabaseFactory {
                 Preferences,
                 ImportMetadata,
                 Conversations,
-                ChatMessages
+                ChatMessages,
+                DiscoveryInteractions
             )
 
             ensureColumns(
@@ -246,6 +247,19 @@ object DatabaseFactory {
                 "CREATE UNIQUE INDEX IF NOT EXISTS chat_request_id " +
                     "ON ChatMessageEntity(conversationId, requestId)"
             )
+
+            // Import existing interactions without changing the original favorites or messages.
+            exec("""
+                INSERT OR IGNORE INTO DiscoveryInteractionEntity (userId, profileId, kind)
+                SELECT f.userId, f.profileId, 'MET' FROM FavoriteEntity f
+                JOIN UserEntity u ON u.id = f.userId JOIN ProfileEntity p ON p.id = f.profileId
+            """.trimIndent())
+            exec("""
+                INSERT OR IGNORE INTO DiscoveryInteractionEntity (userId, profileId, kind)
+                SELECT c.userId, c.profileId, 'MET' FROM ConversationEntity c
+                JOIN UserEntity u ON u.id = c.userId JOIN ProfileEntity p ON p.id = c.profileId
+                WHERE EXISTS (SELECT 1 FROM ChatMessageEntity m WHERE m.conversationId = c.id)
+            """.trimIndent())
 
             val enrichedCount = enrichMissingProfiles()
 

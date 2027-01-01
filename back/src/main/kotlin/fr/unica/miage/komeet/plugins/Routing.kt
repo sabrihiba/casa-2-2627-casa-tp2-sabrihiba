@@ -6,6 +6,7 @@ import fr.unica.miage.komeet.api.favorites.favoriteRoutes
 import fr.unica.miage.komeet.api.health.healthRoutes
 import fr.unica.miage.komeet.api.preferences.preferencesRoutes
 import fr.unica.miage.komeet.api.profiles.profileRoutes
+import fr.unica.miage.komeet.api.profiles.discoveryRoutes
 import fr.unica.miage.komeet.api.users.userRoutes
 import fr.unica.miage.komeet.application.auth.AuthService
 import fr.unica.miage.komeet.application.chat.ConversationService
@@ -106,6 +107,7 @@ fun Application.configureRouting(
         userRoutes(userService)
 
         profileRoutes(profileService)
+        discoveryRoutes(profileService, preferencesService)
 
         favoriteRoutes(favoriteService)
 

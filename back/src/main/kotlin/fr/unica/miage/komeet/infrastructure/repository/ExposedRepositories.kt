@@ -10,6 +10,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInSubQuery
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.Instant
 
@@ -124,6 +125,12 @@ class ExposedProfileRepository(private val db: Database) : ProfileRepository {
         params.country?.let { q = q and (Profiles.country.lowerCase() eq it.lowercase()) }
         params.department?.let { q = q and (Profiles.department.lowerCase() eq it.lowercase()) }
 
+        params.excludeInteractionsFor?.let { userId ->
+            val seen = DiscoveryInteractions.select(DiscoveryInteractions.profileId)
+                .where { DiscoveryInteractions.userId eq userId }
+            q = q and (Profiles.id notInSubQuery seen)
+        }
+
         val total = Profiles.selectAll().where { q }.count()
         val sort = when (params.sort?.lowercase()) {
             "age" -> Profiles.age
@@ -136,12 +143,27 @@ class ExposedProfileRepository(private val db: Database) : ProfileRepository {
             sort to SortOrder.ASC
         }
         val rows = Profiles.selectAll().where { q }
-            .orderBy(ordered)
+            .orderBy(ordered, Profiles.id to SortOrder.ASC)
             .limit(size)
-            .offset(((safePage - 1) * size).toLong())
+            .offset((safePage - 1L) * size)
             .map { it.profile() }
 
         PaginatedResult(rows, total, safePage, size)
+    }
+
+    override fun pass(userId: String, profileId: String): Boolean = transaction(db) {
+        if (Profiles.select(Profiles.id).where { Profiles.id eq profileId }.empty()) {
+            return@transaction false
+        }
+
+        recordDiscoveryInteraction(userId, profileId, DiscoveryInteraction.PASSED)
+        true
+    }
+
+    override fun resetPassed(userId: String): Int = transaction(db) {
+        DiscoveryInteractions.deleteWhere {
+            (DiscoveryInteractions.userId eq userId) and (DiscoveryInteractions.kind eq DiscoveryInteraction.PASSED)
+        }
     }
 
     override fun saveAll(profiles: List<Profile>) = transaction(db) {
@@ -253,16 +275,13 @@ class ExposedFavoriteRepository(private val db: Database, private val profiles: 
     }
 
     override fun add(userId: String, profileId: String) = transaction(db) {
-        if (exists(userId, profileId)) {
-            false
-        } else {
-            Favorites.insert {
-                it[Favorites.userId] = userId
-                it[Favorites.profileId] = profileId
-                it[createdAt] = Instant.now().toString()
-            }
-            true
-        }
+        val added = Favorites.insertIgnore {
+            it[Favorites.userId] = userId
+            it[Favorites.profileId] = profileId
+            it[createdAt] = Instant.now().toString()
+        }.insertedCount > 0
+        recordDiscoveryInteraction(userId, profileId, DiscoveryInteraction.MET)
+        added
     }
 
     override fun remove(userId: String, profileId: String) = transaction(db) {

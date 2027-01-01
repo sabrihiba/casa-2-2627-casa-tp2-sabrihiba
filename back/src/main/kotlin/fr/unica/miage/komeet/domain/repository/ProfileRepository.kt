@@ -12,7 +12,8 @@ data class ProfileSearchParams(
     val sort: String? = "name",
     val order: String? = "asc",
     val page: Int = 1,
-    val pageSize: Int = 20
+    val pageSize: Int = 20,
+    val excludeInteractionsFor: String? = null
 )
 
 data class PaginatedResult<T>(
@@ -28,6 +29,8 @@ data class PaginatedResult<T>(
 interface ProfileRepository {
     fun findById(id: String): Profile?
     fun findAll(params: ProfileSearchParams): PaginatedResult<Profile>
+    fun pass(userId: String, profileId: String): Boolean
+    fun resetPassed(userId: String): Int
     fun saveAll(profiles: List<Profile>): Int
     fun count(): Long
     fun deleteAll(): Unit

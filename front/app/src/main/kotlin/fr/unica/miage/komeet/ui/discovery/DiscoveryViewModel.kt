@@ -4,167 +4,93 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.unica.miage.komeet.data.remote.dto.ProfileDto
 import fr.unica.miage.komeet.data.repository.AuthRepository
-import fr.unica.miage.komeet.data.repository.ProfileRepository
+import fr.unica.miage.komeet.data.repository.DiscoveryRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class DiscoveryUiState(
-    val profiles: List<ProfileDto> = emptyList(),
-    val currentIndex: Int = 0,
+    val currentProfile: ProfileDto? = null,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
-    val lastActionMessage: String? = null,
-    val gender: String? = null
-) {
-    val currentProfile: ProfileDto?
-        get() = profiles.getOrNull(currentIndex)
-}
+    val lastActionMessage: String? = null
+)
 
 class DiscoveryViewModel(
-    private val profileRepository: ProfileRepository,
+    private val discoveryRepository: DiscoveryRepository,
     private val authRepository: AuthRepository
 ) : ViewModel() {
+    private val state = MutableStateFlow(DiscoveryUiState())
+    val uiState = state.asStateFlow()
+    private var request: Job? = null
 
-    private val _uiState =
-        MutableStateFlow(DiscoveryUiState())
+    fun loadProfiles() = runRequest { refresh() }
 
-    val uiState = _uiState.asStateFlow()
-
-    init {
-        loadProfiles()
+    fun likeCurrentProfile() = interact { profile ->
+        discoveryRepository.favorite(profile.id)
+        "${profile.firstName} ajouté aux favoris"
     }
 
-    fun loadProfiles() {
-        viewModelScope.launch {
+    fun passCurrentProfile() = interact { profile ->
+        discoveryRepository.pass(profile.id)
+        "Profil de ${profile.firstName} passé"
+    }
 
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                    errorMessage = null,
-                    lastActionMessage = null
-                )
+    fun reviewPassedProfiles() = runRequest {
+        val restored = discoveryRepository.resetPasses()
+        refresh(if (restored == 0) "Aucun profil passé à revoir." else null)
+    }
+
+    private fun interact(action: suspend (ProfileDto) -> String) {
+        val profile = state.value.currentProfile ?: return
+        runRequest {
+            val message = action(profile)
+            state.update { it.copy(currentProfile = null) }
+            refresh(message)
+        }
+    }
+
+    private suspend fun refresh(message: String? = null) {
+        val profile = discoveryRepository.nextProfile()
+        state.update { it.copy(currentProfile = profile, lastActionMessage = message) }
+    }
+
+    private fun runRequest(action: suspend () -> Unit) {
+        if (request?.isActive == true) return
+        state.update { it.copy(isLoading = true, errorMessage = null, lastActionMessage = null) }
+        request = viewModelScope.launch {
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = error.message ?: "La découverte est momentanément indisponible."
+                state.update {
+                    if (it.currentProfile == null) it.copy(errorMessage = message)
+                    else it.copy(lastActionMessage = message)
+                }
+            } finally {
+                state.update { it.copy(isLoading = false) }
             }
-
-            profileRepository.getPreferences()
-                .onSuccess { preferences ->
-
-                    profileRepository.getProfiles(
-                        page = 1,
-                        pageSize = 30,
-                        gender = preferences.gender,
-                        minAge = preferences.minAge,
-                        maxAge = preferences.maxAge,
-                        country = preferences.country
-                            ?.takeIf { it.isNotBlank() }
-                    )
-                        .onSuccess { response ->
-
-                            _uiState.update {
-                                it.copy(
-                                    profiles = response.items,
-                                    currentIndex = 0,
-                                    gender = preferences.gender,
-                                    isLoading = false,
-                                    errorMessage = null
-                                )
-                            }
-                        }
-                        .onFailure { error ->
-
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    errorMessage = error.message
-                                        ?: "Erreur de chargement des profils"
-                                )
-                            }
-                        }
-                }
-                .onFailure { error ->
-
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.message
-                                ?: "Erreur de chargement des préférences"
-                        )
-                    }
-                }
-        }
-    }
-
-    fun likeCurrentProfile() {
-
-        val profile = _uiState.value.currentProfile ?: return
-
-        viewModelScope.launch {
-
-            profileRepository.likeProfile(profile.id)
-                .onSuccess {
-
-                    _uiState.update {
-                        it.copy(
-                            currentIndex = it.currentIndex + 1,
-                            lastActionMessage =
-                                "${profile.firstName} ajouté aux favoris"
-                        )
-                    }
-                }
-                .onFailure { error ->
-
-                    _uiState.update {
-                        it.copy(
-                            lastActionMessage = error.message
-                                ?: "Impossible d'ajouter aux favoris"
-                        )
-                    }
-                }
-        }
-    }
-
-    fun passCurrentProfile() {
-
-        val profile = _uiState.value.currentProfile ?: return
-
-        _uiState.update {
-            it.copy(
-                currentIndex = it.currentIndex + 1,
-                lastActionMessage =
-                    "Profil de ${profile.firstName} passé"
-            )
         }
     }
 
     fun clearActionMessage() {
-
-        _uiState.update {
-            it.copy(lastActionMessage = null)
-        }
+        state.update { it.copy(lastActionMessage = null) }
     }
 
     fun logout(onLogout: () -> Unit) {
-
         viewModelScope.launch {
-
             authRepository.logout()
                 .onSuccess {
-
-                    _uiState.value = DiscoveryUiState(
-                        isLoading = false
-                    )
-
+                    request?.cancel()
                     onLogout()
                 }
                 .onFailure { error ->
-
-                    _uiState.update {
-                        it.copy(
-                            lastActionMessage = error.message
-                                ?: "Erreur de déconnexion"
-                        )
-                    }
+                    state.update { it.copy(lastActionMessage = error.message ?: "Erreur de déconnexion") }
                 }
         }
     }

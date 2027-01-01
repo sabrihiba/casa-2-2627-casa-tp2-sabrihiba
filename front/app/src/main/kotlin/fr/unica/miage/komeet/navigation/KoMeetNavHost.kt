@@ -117,6 +117,9 @@ private fun MainNavigation(modifier: Modifier) {
     val discovery: DiscoveryViewModel = koinViewModel()
     val activeTab = stack.lastOrNull()
     val showTabs = tabs.any { it.first == activeTab }
+    LaunchedEffect(activeTab) {
+        if (activeTab == Screen.Discovery) discovery.loadProfiles()
+    }
     val goBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
     val selectTab: (Screen) -> Unit = { screen ->
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
@@ -156,10 +159,7 @@ private fun MainNavigation(modifier: Modifier) {
                     PreferencesScreen(
                         viewModel = koinViewModel(),
                         onLogout = { discovery.logout {} },
-                        onPreferencesSaved = {
-                            discovery.loadProfiles()
-                            selectTab(Screen.Discovery)
-                        }
+                        onPreferencesSaved = { selectTab(Screen.Discovery) }
                     )
                 }
             }

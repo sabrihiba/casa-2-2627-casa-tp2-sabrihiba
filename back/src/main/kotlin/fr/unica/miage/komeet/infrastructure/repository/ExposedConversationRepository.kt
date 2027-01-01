@@ -8,6 +8,8 @@ import fr.unica.miage.komeet.domain.model.ConversationPreview
 import fr.unica.miage.komeet.domain.model.MessageRole
 import fr.unica.miage.komeet.domain.repository.ConversationRepository
 import fr.unica.miage.komeet.infrastructure.database.Conversations
+import fr.unica.miage.komeet.infrastructure.database.DiscoveryInteraction
+import fr.unica.miage.komeet.infrastructure.database.recordDiscoveryInteraction
 import fr.unica.miage.komeet.infrastructure.database.ChatMessages
 import fr.unica.miage.komeet.infrastructure.database.Users
 import fr.unica.miage.komeet.infrastructure.database.Favorites
@@ -212,6 +214,7 @@ class ExposedConversationRepository(
             messageContent = assistantContent
         )
 
+        recordDiscoveryInteraction(userId, profileId, DiscoveryInteraction.MET)
         ChatExchange(
             userMessage = userMessage,
             assistantMessage = assistantMessage

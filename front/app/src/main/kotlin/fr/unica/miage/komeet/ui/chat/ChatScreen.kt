@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.unica.miage.komeet.data.remote.dto.ChatMessageDto
-import fr.unica.miage.komeet.ui.components.CharacterBadge
 import fr.unica.miage.komeet.ui.components.CharacterPortrait
 import java.time.Instant
 import java.time.ZoneId
@@ -44,10 +43,7 @@ fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit) {
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ui.profile?.let { CharacterPortrait(it, Modifier.size(42.dp).clip(CircleShape)) }
-                        Column {
-                            Text(ui.profile?.firstName ?: "Conversation", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            CharacterBadge()
-                        }
+                        Text(ui.profile?.firstName ?: "Conversation", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
                 navigationIcon = {

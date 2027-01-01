@@ -428,6 +428,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/v1/discovery:
+    get:
+      summary: Liste des profils disponibles pour le compte
+      description: Applique les préférences du compte et exclut les profils passés, ajoutés aux favoris ou contactés avant la pagination.
+      operationId: listDiscoveryProfiles
+      tags: [Profiles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1, minimum: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: Page de profils encore disponibles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProfilesResponse'
+        '400':
+          description: Pagination ou filtres invalides
+        '401':
+          description: Authentification requise
+
+  /api/v1/discovery/passed/{profileId}:
+    put:
+      summary: Enregistre le passage d’un profil de manière idempotente
+      operationId: passDiscoveryProfile
+      tags: [Profiles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Passage enregistré
+        '401':
+          description: Authentification requise
+        '404':
+          description: Profil inconnu
+
+  /api/v1/discovery/passed:
+    delete:
+      summary: Réinitialise les passages du compte en préservant les autres interactions
+      operationId: resetDiscoveryPasses
+      tags: [Profiles]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Nombre de passages supprimés
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resetCount]
+                properties:
+                  resetCount:
+                    type: integer
+                    minimum: 0
+        '401':
+          description: Authentification requise
+
   /api/v1/preferences:
     get:
       summary: Consulter les préférences de l'utilisateur connecté

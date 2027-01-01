@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Explore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -34,11 +37,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -71,12 +74,13 @@ fun DiscoveryScreen(
     onNavigateToDetail: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.lastActionMessage) {
         uiState.lastActionMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
+            viewModel.clearActionMessage()
         }
     }
 
@@ -244,13 +248,13 @@ fun DiscoveryScreen(
                             FloatingActionButton(
                                 onClick = viewModel::passCurrentProfile,
                                 containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = PassRed,
+                                contentColor = MaterialTheme.colorScheme.error,
                                 shape = CircleShape,
                                 modifier = Modifier.size(64.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Pass",
+                                    contentDescription = "Passer",
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
@@ -275,7 +279,7 @@ fun DiscoveryScreen(
                             FloatingActionButton(
                                 onClick = viewModel::likeCurrentProfile,
                                 containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = LikeGreen,
+                                contentColor = MaterialTheme.colorScheme.tertiary,
                                 shape = CircleShape,
                                 modifier = Modifier.size(64.dp)
                             ) {
@@ -292,30 +296,27 @@ fun DiscoveryScreen(
                 // Fin de la pile de profils
                 else -> {
                     Column(
+                        modifier = Modifier.widthIn(max = 420.dp).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Explore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(56.dp)
+                        )
                         Text(
-                            text = "🎉 Vous avez vu tous les profils !",
-                            style = MaterialTheme.typography.titleLarge,
+                            text = "Vous avez découvert tous les profils disponibles.",
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center,
                             fontWeight = FontWeight.Bold
                         )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "Rechargez pour revoir les profils ou ajustez vos préférences.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                                .copy(alpha = 0.7f)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Button(
-                            onClick = viewModel::loadProfiles
-                        ) {
-                            Text("Recharger les profils")
+                        Button(onClick = viewModel::reviewPassedProfiles) {
+                            Text("Revoir les profils passés")
+                        }
+                        TextButton(onClick = viewModel::loadProfiles) {
+                            Text("Actualiser")
                         }
                     }
                 }

@@ -2,6 +2,8 @@
 package fr.unica.miage.komeet.di
 
 import fr.unica.miage.komeet.data.local.SessionDataStore
+import fr.unica.miage.komeet.data.local.AppearanceStore
+import fr.unica.miage.komeet.data.repository.DiscoveryRepository
 import fr.unica.miage.komeet.data.remote.KoMeetRemoteSource
 import fr.unica.miage.komeet.data.remote.createKtorClient
 import fr.unica.miage.komeet.data.repository.AuthRepository
@@ -29,6 +31,8 @@ val appModule = module {
         SessionDataStore(androidContext())
     }
 
+    single { AppearanceStore(androidContext()) }
+
     // Client HTTP Ktor 3
     single {
         createKtorClient(get())
@@ -48,6 +52,7 @@ val appModule = module {
         ProfileRepositoryImpl(get())
     }
 
+    single { DiscoveryRepository(get()) }
     single<ChatRepository> { ChatRepositoryImpl(get()) }
     viewModel { (profileId: String) -> ChatViewModel(profileId, get(), get()) }
     viewModel { ConversationsViewModel(get()) }

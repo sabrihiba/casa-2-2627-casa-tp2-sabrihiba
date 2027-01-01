@@ -1,5 +1,15 @@
 # Validation de MeetMe TP3
 
+## Découverte, messagerie et apparence
+
+- **Backend** · 41 tests automatisés réussis. Le test Gemini opt-in était désactivé pour cette exécution. Les nouveaux tests vérifient les interactions par compte, la migration des favoris et des conversations existants, la pagination avec filtres et la réinitialisation des seuls passages.
+- **Android** · APK debug compilé, 13 tests réussis en debug et 13 en release. Le test DataStore rouvre le fichier entre les sélections clair, sombre et système.
+- **Émulateur** · Sur Pixel 7, une fiche consultée est restée disponible. Un passage a persisté après relance, un nouveau favori est resté dans Favoris, et l’écran de fin a proposé de revoir les profils passés. La fiche gardait la mention « Personnage IA ». Le chat affichait la photo, le nom et l’historique, avec un en-tête sans mention IA.
+- **Apparence** · Bascule clair–sombre et retour au clair sans redémarrage manuel. Le thème sombre est resté sélectionné après relance. Le mode automatique a suivi les deux réglages Android. La lisibilité a été vérifiée sur Découverte, la fiche, Favoris, Messages, le chat, les préférences, la connexion et l’inscription.
+- **SQLite** · Le backend a été redémarré sur la même base de test. Le JWT précédent, l’exclusion du profil passé, les favoris et la conversation sont restés accessibles. Réinitialiser les passages a rendu le profil passé disponible. La base principale a été préservée.
+
+[Mode clair](screenshots/apparence-clair.webp) · [Mode sombre](screenshots/apparence-sombre.webp) · [Découverte terminée](screenshots/decouverte-terminee.webp) · [Chat clair](screenshots/messagerie.png) · [Chat sombre](screenshots/messagerie-sombre.png)
+
 ## Validation de la configuration persistante
 
 - Un premier `gradlew.bat run` dans une copie isolée sans `.env` ni variables MeetMe a créé la clé JWT locale et la base SQLite. Les 50 profils enrichis et les 50 portraits étaient accessibles. Le chat sans clé Gemini a renvoyé HTTP 503 avec `AI_NOT_CONFIGURED`.

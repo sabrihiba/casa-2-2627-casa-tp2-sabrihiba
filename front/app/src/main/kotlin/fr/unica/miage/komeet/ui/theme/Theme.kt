@@ -19,6 +19,10 @@ private val DarkColorScheme = darkColorScheme(
     background = DarkGray,
     surface = Color(0xFF231D33),
     surfaceVariant = Color(0xFF352D47),
+    surfaceContainerLow = Color(0xFF20192E),
+    surfaceContainer = Color(0xFF282039),
+    surfaceContainerHigh = Color(0xFF302742),
+    surfaceContainerHighest = Color(0xFF3B3050),
 
     primaryContainer = Color(0xFF4C1D95),
     secondaryContainer = Color(0xFF831843),
@@ -46,6 +50,10 @@ private val LightColorScheme = lightColorScheme(
     background = LightGray,
     surface = CardBackground,
     surfaceVariant = Color(0xFFF0EAF8),
+    surfaceContainerLow = Color(0xFFF8F5FF),
+    surfaceContainer = Color(0xFFF2EBFC),
+    surfaceContainerHigh = Color(0xFFEBE3F8),
+    surfaceContainerHighest = Color(0xFFE4DAF4),
 
     primaryContainer = Color(0xFFEDE9FE),
     secondaryContainer = Color(0xFFFCE7F3),

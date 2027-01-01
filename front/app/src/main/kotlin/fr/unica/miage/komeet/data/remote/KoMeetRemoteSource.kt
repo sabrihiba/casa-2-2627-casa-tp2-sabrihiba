@@ -25,6 +25,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
+import kotlinx.serialization.Serializable
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -36,6 +37,9 @@ class ApiException(
     override val message: String,
     val statusCode: Int = 0
 ) : Exception(message)
+
+@Serializable
+data class ResetPassesDto(val resetCount: Int)
 
 class KoMeetRemoteSource(private val client: HttpClient) {
 
@@ -120,6 +124,21 @@ class KoMeetRemoteSource(private val client: HttpClient) {
         }
         return handleResponse(response)
     }
+
+    suspend fun getDiscovery(page: Int = 1, pageSize: Int = 20): PaginatedProfilesResponse =
+        handleResponse(client.get("discovery") {
+            authenticated()
+            parameter("page", page)
+            parameter("pageSize", pageSize)
+        })
+
+    suspend fun passProfile(profileId: String) {
+        val response = client.put("discovery/passed/${profileId.encodeURLPathPart()}") { authenticated() }
+        if (!response.status.isSuccess()) handleResponse<Unit>(response)
+    }
+
+    suspend fun resetPassedProfiles(): ResetPassesDto =
+        handleResponse(client.delete("discovery/passed") { authenticated() })
 
     suspend fun getProfileById(id: String): ProfileDto {
         val response = client.get("profiles/$id")
