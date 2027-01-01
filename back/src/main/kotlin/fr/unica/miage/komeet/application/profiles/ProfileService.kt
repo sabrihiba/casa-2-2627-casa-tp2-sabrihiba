@@ -105,7 +105,7 @@ class ProfileService(
                     id = "default",
                     lastImportAt = Instant.now(),
                     profilesCount = total.toInt(),
-                    source = "randomuser.me"
+                    source = profiles.firstOrNull()?.source ?: "unknown"
                 )
             )
 
@@ -117,22 +117,22 @@ class ProfileService(
                 message = "Importation réussie de $savedCount profils."
             )
         } catch (e: Exception) {
-            logger.error("Error importing profiles from Random User Generator: ${e.message}")
+            logger.error("Error importing profiles: ${e.message}")
             val fallbackCount = profileRepository.count()
             if (fallbackCount > 0) {
-                logger.warn("External import failed, continuing with existing $fallbackCount local profiles.")
+                logger.warn("Profile import failed, continuing with existing $fallbackCount local profiles.")
                 ImportResult(
                     success = false,
                     importedCount = 0,
                     totalCount = fallbackCount,
-                    message = "Échec de l'import externe, données locales conservées ($fallbackCount profils)."
+                    message = "Échec de l'import, données locales conservées ($fallbackCount profils)."
                 )
             } else {
                 ImportResult(
                     success = false,
                     importedCount = 0,
                     totalCount = 0,
-                    message = "Échec de l'import externe et aucun profil local disponible : ${e.message}"
+                    message = "Échec de l'import et aucun profil local disponible : ${e.message}"
                 )
             }
         }

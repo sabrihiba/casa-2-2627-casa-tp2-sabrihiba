@@ -15,7 +15,7 @@ object CharacterPromptBuilder {
         return """
 
             Tu incarnes un personnage virtuel fictif
-            dans l'application KoMeet.
+            dans l'application MeetMe.
 
             INFORMATIONS DU PERSONNAGE
 

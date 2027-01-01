@@ -90,6 +90,8 @@ class ExposedUserRepository(private val db: Database) : UserRepository {
     }
 
     override fun delete(id: String) = transaction(db) {
+        Favorites.deleteWhere { Favorites.userId eq id }
+        Preferences.deleteWhere { Preferences.userId eq id }
         Users.deleteWhere { Users.id eq id } > 0
     }
 
@@ -179,7 +181,10 @@ class ExposedProfileRepository(private val db: Database) : ProfileRepository {
     override fun count() = transaction(db) { Profiles.selectAll().count() }
 
     override fun deleteAll() {
-        transaction(db) { Profiles.deleteAll() }
+        transaction(db) {
+            Favorites.deleteAll()
+            Profiles.deleteAll()
+        }
     }
 }
 

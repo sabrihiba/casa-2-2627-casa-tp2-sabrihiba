@@ -3,9 +3,11 @@ package fr.unica.miage.komeet.plugins
 import fr.unica.miage.komeet.api.dto.ErrorDetails
 import fr.unica.miage.komeet.api.dto.ErrorEnvelope
 import fr.unica.miage.komeet.application.chat.ChatValidationException
-import fr.unica.miage.komeet.application.chat.ChatForbiddenException
+import fr.unica.miage.komeet.domain.error.ChatForbiddenException
 import fr.unica.miage.komeet.application.chat.ChatProfileNotFoundException
 import fr.unica.miage.komeet.domain.error.DomainException
+import fr.unica.miage.komeet.domain.service.ChatAiException
+import fr.unica.miage.komeet.domain.service.ChatAiUnavailableException
 import fr.unica.miage.komeet.infrastructure.ai.GeminiException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -103,6 +105,14 @@ fun Application.configureStatusPages() {
         }
 
         // TD3 - Gemini errors
+
+        exception<ChatAiUnavailableException> { call, _ ->
+            call.respondError(HttpStatusCode.ServiceUnavailable, "AI_NOT_CONFIGURED", "Gemini n’est pas configuré sur le serveur.")
+        }
+
+        exception<ChatAiException> { call, _ ->
+            call.respondError(HttpStatusCode.BadGateway, "AI_SERVICE_ERROR", "Le personnage ne peut pas répondre pour le moment.")
+        }
 
         exception<GeminiException> { call, _ ->
 

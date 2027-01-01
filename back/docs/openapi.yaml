@@ -1,11 +1,10 @@
 openapi: 3.1.0
 info:
-  title: KoMeet API
-  version: 1.0.0
+  title: MeetMe API
+  version: 2.0.0
   description: >
-    API REST pédagogique pour le projet KoMeet (Android / Kotlin).
-    Fournit l'authentification JWT, la découverte et recherche de profils issus de
-    Random User Generator, la gestion des favoris par utilisateur et les préférences personnelles.
+    API REST pédagogique de MeetMe, version personnalisée de KoMeet.
+    Catalogue de personnages virtuels, favoris, préférences et messagerie Gemini avec JWT.
 servers:
   - url: http://localhost:8080
     description: Serveur de développement local
@@ -486,7 +485,182 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/v1/chat:
+    get:
+      tags: [Chat]
+      operationId: listConversations
+      summary: Conversations actives de l’utilisateur
+      description: Conversations avec les personnages actuellement favoris, classées par dernier message décroissant.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 30 }
+        - $ref: '#/components/parameters/ChatBeforeId'
+      responses:
+        '200':
+          description: Page des conversations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationList'
+        '400':
+          $ref: '#/components/responses/ChatBadRequest'
+        '401':
+          $ref: '#/components/responses/ChatUnauthorized'
+
+  /api/v1/chat/{profileId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ChatProfileId'
+    get:
+      tags: [Chat]
+      operationId: getChatHistory
+      summary: Historique d’une conversation
+      description: Retourne les messages de la page dans l’ordre chronologique. La première page contient les messages les plus récents.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+        - $ref: '#/components/parameters/ChatBeforeId'
+      responses:
+        '200':
+          description: Page de l’historique
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatHistory'
+        '400':
+          $ref: '#/components/responses/ChatBadRequest'
+        '401':
+          $ref: '#/components/responses/ChatUnauthorized'
+        '403':
+          $ref: '#/components/responses/ChatForbidden'
+        '404':
+          $ref: '#/components/responses/ChatProfileNotFound'
+    post:
+      tags: [Chat]
+      operationId: sendChatMessage
+      summary: Envoi d’un message à un personnage favori
+      description: Gemini reçoit le portrait textuel du personnage et ses vingt derniers messages. Les deux messages sont enregistrés ensemble après la génération.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendChatMessageRequest'
+      responses:
+        '201':
+          description: Échange enregistré ou relu si le même identifiant et le même texte sont renvoyés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatExchange'
+        '400':
+          $ref: '#/components/responses/ChatBadRequest'
+        '401':
+          $ref: '#/components/responses/ChatUnauthorized'
+        '403':
+          $ref: '#/components/responses/ChatForbidden'
+        '404':
+          $ref: '#/components/responses/ChatProfileNotFound'
+        '502':
+          $ref: '#/components/responses/ChatAiFailure'
+        '503':
+          $ref: '#/components/responses/ChatAiUnavailable'
+
+  /api/v1/chat/{profileId}:
+    parameters:
+      - $ref: '#/components/parameters/ChatProfileId'
+    delete:
+      tags: [Chat]
+      operationId: deleteConversation
+      summary: Suppression de l’historique du compte authentifié
+      description: Reste disponible après le retrait des favoris. Retourne deleted=false si aucune conversation correspondante existe.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Résultat de la suppression
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteConversationResult'
+        '401':
+          $ref: '#/components/responses/ChatUnauthorized'
+
+  /portraits/{filename}:
+    get:
+      tags: [Profiles]
+      operationId: getCharacterPortrait
+      summary: Portrait WebP d’un personnage du catalogue
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Portrait généré pour le personnage
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          description: Portrait indisponible
+
 components:
+  parameters:
+    ChatProfileId:
+      name: profileId
+      in: path
+      required: true
+      schema: { type: string }
+    ChatBeforeId:
+      name: beforeId
+      in: query
+      description: Curseur exclusif obtenu dans nextBeforeId à la page précédente.
+      schema: { type: integer, format: int64, minimum: 1 }
+  responses:
+    ChatBadRequest:
+      description: Données invalides, paramètres incorrects ou identifiant réutilisé avec un autre texte.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ChatUnauthorized:
+      description: Jeton absent, expiré ou invalide, ou compte supprimé.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ChatForbidden:
+      description: Personnage mineur ou absent des favoris.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ChatProfileNotFound:
+      description: Personnage inexistant.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ChatAiFailure:
+      description: Réponse Gemini indisponible, vide ou illisible. L’échange n’est pas enregistré.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ChatAiUnavailable:
+      description: Gemini n’est pas configuré sur le serveur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
   securitySchemes:
     bearerAuth:
       type: http
@@ -495,6 +669,68 @@ components:
       description: Jeton d'accès JWT fourni dans l'en-tête Authorization au format `Bearer <token>`.
 
   schemas:
+    SendChatMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Texte après retrait des espaces de début et de fin. La limite est en unités UTF-16.
+        requestId:
+          type: [string, 'null']
+          format: uuid
+          description: Identifiant facultatif à réutiliser pour une relance du même message.
+    ChatMessage:
+      type: object
+      required: [id, conversationId, role, content, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        conversationId: { type: string, format: uuid }
+        role: { type: string, enum: [USER, ASSISTANT] }
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+    ChatExchange:
+      type: object
+      required: [userMessage, assistantMessage]
+      properties:
+        userMessage:
+          $ref: '#/components/schemas/ChatMessage'
+        assistantMessage:
+          $ref: '#/components/schemas/ChatMessage'
+    ChatHistory:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        nextBeforeId: { type: [integer, 'null'], format: int64 }
+    ConversationPreview:
+      type: object
+      required: [profile, lastMessage]
+      properties:
+        profile:
+          $ref: '#/components/schemas/Profile'
+        lastMessage:
+          $ref: '#/components/schemas/ChatMessage'
+    ConversationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationPreview'
+        nextBeforeId: { type: [integer, 'null'], format: int64 }
+    DeleteConversationResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
+
     HealthResponse:
       type: object
       required:
@@ -696,15 +932,26 @@ components:
           example: Nice
         thumbnailUrl:
           type: string
-          format: uri
-          example: https://randomuser.me/api/portraits/thumb/women/44.jpg
+          description: Chemin du portrait sur le serveur courant, ou chaîne vide si indisponible.
+          example: /portraits/e350b3e6-fa99-4d0f-b4b1-8b0bb05fbc31.webp
         pictureUrl:
           type: string
-          format: uri
-          example: https://randomuser.me/api/portraits/women/44.jpg
+          description: Chemin du portrait sur le serveur courant, ou chaîne vide si indisponible.
+          example: /portraits/e350b3e6-fa99-4d0f-b4b1-8b0bb05fbc31.webp
         source:
           type: string
-          example: randomuser.me
+          example: meetme
+        personality:
+          type: [string, 'null']
+        biography:
+          type: [string, 'null']
+        interests:
+          type: [string, 'null']
+          description: Centres d’intérêt séparés par des virgules.
+        occupation:
+          type: [string, 'null']
+        conversationStyle:
+          type: [string, 'null']
         createdAt:
           type: string
           format: date-time

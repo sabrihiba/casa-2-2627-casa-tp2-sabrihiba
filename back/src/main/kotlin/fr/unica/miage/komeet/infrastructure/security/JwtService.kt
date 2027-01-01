@@ -28,8 +28,6 @@ class JwtService(
             .withSubject(user.id)
             .withIssuer(config.jwtIssuer)
             .withAudience(config.jwtAudience)
-            .withClaim("email", user.email)
-            .withClaim("name", user.displayName)
             .withIssuedAt(Date.from(now))
             .withExpiresAt(Date.from(expiresAt))
             .sign(algorithm)

@@ -1,6 +1,8 @@
 package fr.unica.miage.komeet.infrastructure.ai
 
 import fr.unica.miage.komeet.domain.model.MessageRole
+import fr.unica.miage.komeet.domain.service.ChatAiUnavailableException
+import kotlinx.coroutines.CancellationException
 import fr.unica.miage.komeet.domain.service.AiMessage
 import fr.unica.miage.komeet.domain.service.ChatAiClient
 import io.ktor.client.HttpClient
@@ -57,9 +59,7 @@ class GeminiClient(
         val key = apiKey
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?: throw GeminiException(
-                "La cle API Gemini n'est pas configuree."
-            )
+            ?: throw ChatAiUnavailableException()
 
         require(model.matches(Regex("[a-zA-Z0-9._-]+"))) {
             "Nom du modele Gemini invalide"
@@ -119,15 +119,16 @@ class GeminiClient(
             "https://generativelanguage.googleapis.com" +
                 "/v1beta/models/$model:generateContent"
 
-        val response = client.post(url) {
-
-            header("x-goog-api-key", key)
-
-            contentType(ContentType.Application.Json)
-
-            setBody(
-                json.encodeToString(request)
-            )
+        val response = try {
+            client.post(url) {
+                header("x-goog-api-key", key)
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(request))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw GeminiException("Connexion à Gemini impossible.")
         }
 
         if (!response.status.isSuccess()) {
@@ -155,9 +156,13 @@ class GeminiClient(
             throw GeminiException(message)
         }
 
-        val result = json.decodeFromString<GeminiResponse>(
-            response.bodyAsText()
-        )
+        val result = try {
+            json.decodeFromString<GeminiResponse>(response.bodyAsText(Charsets.UTF_8))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw GeminiException("Réponse Gemini illisible.")
+        }
 
         val candidate = result.candidates.firstOrNull()
 

@@ -197,13 +197,14 @@ object DatabaseFactory {
             File.createTempFile(
                 "komeet-exposed-",
                 ".db"
-            ).absolutePath
+            ).also { it.deleteOnExit() }.absolutePath
 
         } else {
             path
         }
 
-        val url = "jdbc:sqlite:$actualPath"
+        val separator = if (actualPath.contains('?')) '&' else '?'
+        val url = "jdbc:sqlite:$actualPath${separator}foreign_keys=on&busy_timeout=5000"
 
         val db = Database.connect(
             url,
@@ -238,6 +239,12 @@ object DatabaseFactory {
                     "occupation" to "TEXT",
                     "conversationStyle" to "TEXT"
                 )
+            )
+
+            ensureColumns("ChatMessageEntity", mapOf("requestId" to "VARCHAR(36)"))
+            exec(
+                "CREATE UNIQUE INDEX IF NOT EXISTS chat_request_id " +
+                    "ON ChatMessageEntity(conversationId, requestId)"
             )
 
             val enrichedCount = enrichMissingProfiles()

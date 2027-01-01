@@ -3,6 +3,7 @@ package fr.unica.miage.komeet.domain.repository
 import fr.unica.miage.komeet.domain.model.ChatExchange
 import fr.unica.miage.komeet.domain.model.ChatMessage
 import fr.unica.miage.komeet.domain.model.Conversation
+import fr.unica.miage.komeet.domain.model.ConversationPreview
 import fr.unica.miage.komeet.domain.model.MessageRole
 
 interface ConversationRepository {
@@ -28,8 +29,13 @@ interface ConversationRepository {
         userId: String,
         profileId: String,
         userContent: String,
-        assistantContent: String
+        assistantContent: String,
+        requestId: String? = null
     ): ChatExchange
+
+    fun findExchange(userId: String, profileId: String, requestId: String): ChatExchange?
+
+    fun listConversations(userId: String, limit: Int, beforeId: Long?): List<ConversationPreview>
 
     fun getHistory(
         userId: String,

@@ -42,6 +42,8 @@ object ChatMessages : Table("ChatMessageEntity") {
 
     val content = text("content")
 
+    val requestId = varchar("requestId", 36).nullable()
+
     val createdAt = varchar("createdAt", 40)
 
     override val primaryKey = PrimaryKey(id)

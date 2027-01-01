@@ -2,6 +2,10 @@ package fr.unica.miage.komeet.domain.service
 
 import fr.unica.miage.komeet.domain.model.MessageRole
 
+class ChatAiUnavailableException : RuntimeException()
+
+class ChatAiException : RuntimeException()
+
 data class AiMessage(
     val role: MessageRole,
     val content: String

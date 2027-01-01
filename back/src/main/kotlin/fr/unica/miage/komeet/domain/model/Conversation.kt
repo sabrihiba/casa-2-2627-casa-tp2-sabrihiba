@@ -22,6 +22,11 @@ data class ChatMessage(
     val createdAt: Instant = Instant.now()
 )
 
+data class ConversationPreview(
+    val profileId: String,
+    val lastMessage: ChatMessage
+)
+
 data class ChatExchange(
     val userMessage: ChatMessage,
     val assistantMessage: ChatMessage

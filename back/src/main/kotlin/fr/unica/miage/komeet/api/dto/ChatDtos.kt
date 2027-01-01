@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SendChatMessageRequest(
-    val content: String
+    val content: String,
+    val requestId: String? = null
 )
 
 @Serializable
@@ -27,6 +28,18 @@ data class ChatExchangeDto(
 @Serializable
 data class ChatHistoryDto(
     val items: List<ChatMessageDto>,
+    val nextBeforeId: Long? = null
+)
+
+@Serializable
+data class ConversationPreviewDto(
+    val profile: ProfileDto,
+    val lastMessage: ChatMessageDto
+)
+
+@Serializable
+data class ConversationListDto(
+    val items: List<ConversationPreviewDto>,
     val nextBeforeId: Long? = null
 )
 

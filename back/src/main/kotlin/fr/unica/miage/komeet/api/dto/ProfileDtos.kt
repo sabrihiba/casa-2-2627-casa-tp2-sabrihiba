@@ -3,6 +3,7 @@ package fr.unica.miage.komeet.api.dto
 import fr.unica.miage.komeet.domain.model.Location
 import fr.unica.miage.komeet.domain.model.Profile
 import kotlinx.serialization.Serializable
+import fr.unica.miage.komeet.infrastructure.randomuser.portraitPath
 
 @Serializable
 data class LocationDto(
@@ -57,8 +58,8 @@ fun Profile.toDto(): ProfileDto = ProfileDto(
     location = location.toDto(),
     country = country,
     city = city,
-    thumbnailUrl = thumbnailUrl,
-    pictureUrl = pictureUrl,
+    thumbnailUrl = portraitPath(id),
+    pictureUrl = portraitPath(id),
     source = source,
     createdAt = createdAt.toString(),
     personality = personality,

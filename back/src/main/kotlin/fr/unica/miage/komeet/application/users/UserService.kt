@@ -5,16 +5,14 @@ import fr.unica.miage.komeet.api.dto.UserDto
 import fr.unica.miage.komeet.api.dto.toDto
 import fr.unica.miage.komeet.domain.error.UserNotFoundException
 import fr.unica.miage.komeet.domain.error.ValidationException
-import fr.unica.miage.komeet.domain.repository.FavoriteRepository
-import fr.unica.miage.komeet.domain.repository.PreferencesRepository
 import fr.unica.miage.komeet.domain.repository.UserRepository
 import java.time.Instant
 
 class UserService(
-    private val userRepository: UserRepository,
-    private val favoriteRepository: FavoriteRepository,
-    private val preferencesRepository: PreferencesRepository
+    private val userRepository: UserRepository
 ) {
+    fun exists(userId: String): Boolean = userRepository.findById(userId) != null
+
     fun getMe(userId: String): UserDto {
         val user = userRepository.findById(userId)
             ?: throw UserNotFoundException(userId)
@@ -40,12 +38,6 @@ class UserService(
     }
 
     fun deleteMe(userId: String) {
-        val existing = userRepository.findById(userId)
-            ?: throw UserNotFoundException(userId)
-
-        // Clean user's personal data (favorites and preferences)
-        favoriteRepository.removeAllByUserId(userId)
-        preferencesRepository.deleteByUserId(userId)
-        userRepository.delete(existing.id)
+        if (!userRepository.delete(userId)) throw UserNotFoundException(userId)
     }
 }

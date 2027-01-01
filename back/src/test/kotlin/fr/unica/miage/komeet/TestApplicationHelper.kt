@@ -3,6 +3,7 @@ package fr.unica.miage.komeet
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.transactions.transaction
 import fr.unica.miage.komeet.application.auth.AuthService
+import fr.unica.miage.komeet.application.chat.ConversationService
 import fr.unica.miage.komeet.application.favorites.FavoriteService
 import fr.unica.miage.komeet.application.preferences.PreferencesService
 import fr.unica.miage.komeet.application.profiles.ProfileService
@@ -56,8 +57,8 @@ class TestContext(
     val preferencesService: PreferencesService
 ) {
     companion object {
-        fun create(mockProfiles: List<Profile> = emptyList()): TestContext {
-            val database = DatabaseFactory.connect(":memory:")
+        fun create(mockProfiles: List<Profile> = emptyList(), databasePath: String = ":memory:"): TestContext {
+            val database = DatabaseFactory.connect(databasePath)
 
             val config = AppConfig(
                 port = 8080,
@@ -86,7 +87,7 @@ class TestContext(
             val mockRandomUserDataSource = MockRandomUserDataSource(mockProfiles)
 
             val authService = AuthService(userRepository, passwordHasher, jwtService)
-            val userService = UserService(userRepository, favoriteRepository, preferencesRepository)
+            val userService = UserService(userRepository)
             val profileService = ProfileService(profileRepository, mockRandomUserDataSource, importMetadataRepository)
             val favoriteService = FavoriteService(favoriteRepository, profileRepository)
             val preferencesService = PreferencesService(preferencesRepository)
@@ -112,7 +113,7 @@ class TestContext(
     }
 }
 
-fun ApplicationTestBuilder.setupTestApp(context: TestContext): HttpClient {
+fun ApplicationTestBuilder.setupTestApp(context: TestContext, conversationService: ConversationService? = null): HttpClient {
     application {
         komeetModule(
             config = context.config,
@@ -121,7 +122,8 @@ fun ApplicationTestBuilder.setupTestApp(context: TestContext): HttpClient {
             profileService = context.profileService,
             favoriteService = context.favoriteService,
             preferencesService = context.preferencesService,
-            jwtService = context.jwtService
+            jwtService = context.jwtService,
+            conversationService = conversationService
         )
     }
     return createClient {

@@ -1,7 +1,10 @@
 package fr.unica.miage.komeet.application.chat
 
+import fr.unica.miage.komeet.domain.error.ChatForbiddenException
 import fr.unica.miage.komeet.domain.model.ChatExchange
 import fr.unica.miage.komeet.domain.model.ChatMessage
+import fr.unica.miage.komeet.domain.model.ConversationPreview
+import java.util.UUID
 import fr.unica.miage.komeet.domain.model.MessageRole
 import fr.unica.miage.komeet.domain.model.Profile
 import fr.unica.miage.komeet.domain.repository.ConversationRepository
@@ -10,6 +13,7 @@ import fr.unica.miage.komeet.domain.repository.ProfileRepository
 import fr.unica.miage.komeet.domain.service.AiMessage
 import fr.unica.miage.komeet.domain.service.CharacterPromptBuilder
 import fr.unica.miage.komeet.domain.service.ChatAiClient
+import fr.unica.miage.komeet.domain.service.ChatAiException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,10 +22,6 @@ import kotlinx.coroutines.withContext
 class ChatValidationException(
     message: String
 ) : IllegalArgumentException(message)
-
-class ChatForbiddenException(
-    message: String
-) : RuntimeException(message)
 
 class ChatProfileNotFoundException(
     message: String
@@ -97,7 +97,8 @@ class ConversationService(
     suspend fun sendMessage(
         userId: String,
         profileId: String,
-        content: String
+        content: String,
+        requestId: String? = null
     ): ChatExchange {
 
         val cleanContent = content.trim()
@@ -117,7 +118,28 @@ class ConversationService(
             )
         }
 
+        val exchangeId = requestId?.let {
+            val normalized = runCatching { UUID.fromString(it).toString() }.getOrNull()
+            if (normalized == null || !normalized.equals(it, ignoreCase = true)) {
+                throw ChatValidationException("L’identifiant de la requête doit être un UUID.")
+            }
+            normalized
+        }
+
         return lockFor(userId, profileId).withLock {
+
+            val previous = exchangeId?.let {
+                withContext(Dispatchers.IO) {
+                    validateAccess(userId, profileId)
+                    conversationRepository.findExchange(userId, profileId, it)
+                }
+            }
+            if (previous != null) {
+                if (previous.userMessage.content != cleanContent) {
+                    throw ChatValidationException("Cet identifiant appartient à un autre message.")
+                }
+                return@withLock previous
+            }
 
             // Étape 1 : récupérer le profil et son historique.
 
@@ -173,9 +195,7 @@ class ConversationService(
 
             if (reply.isBlank()) {
 
-                throw IllegalStateException(
-                    "Le service IA a retourné une réponse vide."
-                )
+                throw ChatAiException()
             }
 
             // Étape 6 : enregistrer l'échange dans SQLite.
@@ -188,7 +208,8 @@ class ConversationService(
                     userId = userId,
                     profileId = profileId,
                     userContent = cleanContent,
-                    assistantContent = reply
+                    assistantContent = reply,
+                    requestId = exchangeId
                 )
             }
         }
@@ -199,8 +220,40 @@ class ConversationService(
         profileId: String,
         limit: Int = 100,
         beforeId: Long? = null
-    ): List<ChatMessage> {
+    ): List<ChatMessage> = readHistory(userId, profileId, limit, beforeId, includeCursorProbe = false)
 
+    suspend fun getHistoryPage(userId: String, profileId: String, limit: Int, beforeId: Long?): List<ChatMessage> =
+        readHistory(userId, profileId, limit, beforeId, includeCursorProbe = true)
+
+    private suspend fun readHistory(
+        userId: String,
+        profileId: String,
+        limit: Int,
+        beforeId: Long?,
+        includeCursorProbe: Boolean
+    ): List<ChatMessage> {
+        validatePagination(limit, beforeId)
+        val readLimit = if (includeCursorProbe) limit + 1 else limit
+        return withContext(Dispatchers.IO) {
+            validateAccess(userId, profileId)
+            conversationRepository.getHistory(userId, profileId, readLimit, beforeId)
+        }
+    }
+
+    suspend fun listConversations(
+        userId: String,
+        limit: Int,
+        beforeId: Long?
+    ): List<Pair<Profile, ConversationPreview>> {
+        validatePagination(limit, beforeId)
+        return withContext(Dispatchers.IO) {
+            conversationRepository.listConversations(userId, limit + 1, beforeId).mapNotNull { preview ->
+                profileRepository.findById(preview.profileId)?.let { it to preview }
+            }
+        }
+    }
+
+    private fun validatePagination(limit: Int, beforeId: Long?) {
         if (limit !in 1..200) {
 
             throw ChatValidationException(
@@ -215,27 +268,12 @@ class ConversationService(
             )
         }
 
-        return withContext(Dispatchers.IO) {
-
-            validateAccess(
-                userId,
-                profileId
-            )
-
-            conversationRepository.getHistory(
-                userId = userId,
-                profileId = profileId,
-                limit = limit,
-                beforeId = beforeId
-            )
-        }
     }
 
     suspend fun deleteConversation(
         userId: String,
         profileId: String
     ): Boolean {
-
         return lockFor(userId, profileId).withLock {
 
             withContext(Dispatchers.IO) {

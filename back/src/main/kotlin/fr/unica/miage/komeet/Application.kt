@@ -9,6 +9,7 @@ import fr.unica.miage.komeet.application.users.UserService
 import fr.unica.miage.komeet.config.AppConfig
 import fr.unica.miage.komeet.infrastructure.ai.GeminiClient
 import fr.unica.miage.komeet.infrastructure.database.DatabaseFactory
+import fr.unica.miage.komeet.infrastructure.randomuser.BundledCharacterSource
 import fr.unica.miage.komeet.infrastructure.randomuser.KtorRandomUserClient
 import fr.unica.miage.komeet.infrastructure.randomuser.RandomUserDataSource
 import fr.unica.miage.komeet.infrastructure.repository.ExposedConversationRepository
@@ -48,7 +49,7 @@ fun Application.komeetModule(
 
     configureSerialization()
     configureStatusPages()
-    configureSecurity(jwtService)
+    configureSecurity(jwtService, userService::exists)
 
     configureRouting(
         config = config,
@@ -68,7 +69,7 @@ fun main() {
 
     val config = AppConfig.load()
 
-    logger.info("Starting KoMeet API server...")
+    logger.info("Starting MeetMe API server...")
     logger.info("Database path: ${config.databasePath}")
     logger.info("Host: ${config.host}, Port: ${config.port}")
 
@@ -103,10 +104,11 @@ fun main() {
     val passwordHasher = BCryptPasswordHasher()
     val jwtService = JwtService(config)
 
-    val randomUserDataSource: RandomUserDataSource =
-        KtorRandomUserClient.createDefault(
-            config.randomUserApiUrl
-        )
+    val randomUserDataSource: RandomUserDataSource = if (config.useRandomUserSeed) {
+        KtorRandomUserClient.createDefault(config.randomUserApiUrl)
+    } else {
+        BundledCharacterSource
+    }
 
     // Existing services
 
@@ -117,12 +119,7 @@ fun main() {
             jwtService
         )
 
-    val userService =
-        UserService(
-            userRepository,
-            favoriteRepository,
-            preferencesRepository
-        )
+    val userService = UserService(userRepository)
 
     val profileService =
         ProfileService(
@@ -149,7 +146,7 @@ fun main() {
         runBlocking {
 
             logger.info(
-                "Database is empty. Triggering initial profile import from Random User Generator..."
+                "SQLite est vide. Import du catalogue de personnages."
             )
 
             profileService.importProfiles(
@@ -163,17 +160,9 @@ fun main() {
 
     // TD3 - Gemini and conversation service
 
-    val apiKey = System.getenv("GEMINI_API_KEY")
-        ?.trim()
-        ?.takeIf { it.isNotBlank() }
-        ?: error(
-            "La variable GEMINI_API_KEY doit être configurée."
-        )
+    val apiKey = config.geminiApiKey
 
-    val model = System.getenv("GEMINI_MODEL")
-        ?.trim()
-        ?.takeIf { it.isNotBlank() }
-        ?: "gemini-3.5-flash-lite"
+    val model = config.geminiModel
 
     val geminiClient = GeminiClient(
         apiKey = apiKey,
@@ -188,9 +177,8 @@ fun main() {
             aiClient = geminiClient
         )
 
-    logger.info(
-        "[KoMeet TD3] AI chat enabled with model: $model"
-    )
+    if (apiKey == null) logger.info("Gemini non configuré.")
+    else logger.info("MeetMe utilise le modèle Gemini $model.")
 
     try {
 

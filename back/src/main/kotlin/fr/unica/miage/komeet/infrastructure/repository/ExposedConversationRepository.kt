@@ -1,13 +1,16 @@
 package fr.unica.miage.komeet.infrastructure.repository
 
+import fr.unica.miage.komeet.domain.error.ChatForbiddenException
 import fr.unica.miage.komeet.domain.model.ChatExchange
 import fr.unica.miage.komeet.domain.model.ChatMessage
 import fr.unica.miage.komeet.domain.model.Conversation
+import fr.unica.miage.komeet.domain.model.ConversationPreview
 import fr.unica.miage.komeet.domain.model.MessageRole
 import fr.unica.miage.komeet.domain.repository.ConversationRepository
 import fr.unica.miage.komeet.infrastructure.database.Conversations
 import fr.unica.miage.komeet.infrastructure.database.ChatMessages
 import fr.unica.miage.komeet.infrastructure.database.Users
+import fr.unica.miage.komeet.infrastructure.database.Favorites
 import fr.unica.miage.komeet.infrastructure.database.Profiles
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -110,7 +113,8 @@ class ExposedConversationRepository(
     private fun insertMessage(
         conversationId: String,
         messageRole: MessageRole,
-        messageContent: String
+        messageContent: String,
+        requestId: String? = null
     ): ChatMessage {
 
         val cleanContent = messageContent.trim()
@@ -128,6 +132,8 @@ class ExposedConversationRepository(
 
             it[ChatMessages.role] =
                 messageRole.name
+
+            it[ChatMessages.requestId] = requestId
 
             it[ChatMessages.content] =
                 cleanContent
@@ -169,7 +175,8 @@ class ExposedConversationRepository(
         userId: String,
         profileId: String,
         userContent: String,
-        assistantContent: String
+        assistantContent: String,
+        requestId: String?
     ): ChatExchange = transaction(db) {
 
         require(userContent.isNotBlank()) {
@@ -180,6 +187,13 @@ class ExposedConversationRepository(
             "La réponse IA ne peut pas être vide"
         }
 
+        val stillFavorite = Favorites.selectAll().where {
+            (Favorites.userId eq userId) and (Favorites.profileId eq profileId)
+        }.limit(1).any()
+        if (!stillFavorite) {
+            throw ChatForbiddenException("Ajoutez ce profil à vos favoris pour discuter avec lui.")
+        }
+
         val conversation = findOrCreate(
             userId,
             profileId
@@ -188,7 +202,8 @@ class ExposedConversationRepository(
         val userMessage = insertMessage(
             conversationId = conversation.id,
             messageRole = MessageRole.USER,
-            messageContent = userContent
+            messageContent = userContent,
+            requestId = requestId
         )
 
         val assistantMessage = insertMessage(
@@ -202,6 +217,38 @@ class ExposedConversationRepository(
             assistantMessage = assistantMessage
         )
     }
+
+    override fun findExchange(userId: String, profileId: String, requestId: String): ChatExchange? =
+        transaction(db) {
+            val conversation = findExistingConversation(userId, profileId) ?: return@transaction null
+            val userMessage = ChatMessages.selectAll().where {
+                (ChatMessages.conversationId eq conversation.id) and (ChatMessages.requestId eq requestId)
+            }.singleOrNull()?.toChatMessage() ?: return@transaction null
+            val assistantMessage = ChatMessages.selectAll().where {
+                (ChatMessages.conversationId eq conversation.id) and (ChatMessages.id greater userMessage.id)
+            }.orderBy(ChatMessages.id to SortOrder.ASC).limit(1).single().toChatMessage()
+            ChatExchange(userMessage, assistantMessage)
+        }
+
+    override fun listConversations(userId: String, limit: Int, beforeId: Long?): List<ConversationPreview> =
+        transaction(db) {
+            val latest = ChatMessages.id.max().alias("latest_id")
+            val latestByConversation = ChatMessages.select(ChatMessages.conversationId, latest)
+                .groupBy(ChatMessages.conversationId).alias("latest_messages")
+            val latestId = latestByConversation[latest]
+            (Conversations innerJoin ChatMessages)
+                .join(latestByConversation, JoinType.INNER, ChatMessages.id, latestId)
+                .join(Profiles, JoinType.INNER, Conversations.profileId, Profiles.id)
+                .join(Favorites, JoinType.INNER, additionalConstraint = {
+                    (Favorites.userId eq Conversations.userId) and (Favorites.profileId eq Conversations.profileId)
+                })
+                .selectAll().where {
+                    val owned = (Conversations.userId eq userId) and (Profiles.age greaterEq 18)
+                    if (beforeId == null) owned else owned and (ChatMessages.id less beforeId)
+                }
+                .orderBy(ChatMessages.id to SortOrder.DESC).limit(limit)
+                .map { ConversationPreview(it[Conversations.profileId], it.toChatMessage()) }
+        }
 
     override fun getHistory(
         userId: String,
@@ -229,7 +276,7 @@ class ExposedConversationRepository(
             .orderBy(
                 ChatMessages.id to SortOrder.DESC
             )
-            .limit(limit.coerceIn(1, 200))
+            .limit(limit)
             .map { row ->
                 row.toChatMessage()
             }

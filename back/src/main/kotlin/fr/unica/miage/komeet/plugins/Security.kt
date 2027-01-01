@@ -8,16 +8,18 @@ import io.ktor.server.auth.authentication
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.jwt.jwt
 import io.ktor.server.auth.principal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 const val AUTH_JWT = "auth-jwt"
 
-fun Application.configureSecurity(jwtService: JwtService) {
+fun Application.configureSecurity(jwtService: JwtService, userExists: (String) -> Boolean) {
     authentication {
         jwt(AUTH_JWT) {
             verifier(jwtService.verifier)
             validate { credential ->
                 val userId = credential.payload.subject
-                if (!userId.isNullOrBlank()) {
+                if (userId != null && userId.isNotBlank() && withContext(Dispatchers.IO) { userExists(userId) }) {
                     JWTPrincipal(credential.payload)
                 } else {
                     null

@@ -19,6 +19,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.response.respondFile
 import io.ktor.server.response.respondText
@@ -59,10 +60,11 @@ fun Application.configureRouting(
     }
 
     routing {
+        staticResources("/portraits", "portraits")
 
         get("/") {
             call.respondText(
-                "Bienvenue sur l'API KoMeet - Documentation OpenAPI disponible sur /docs/openapi.yaml",
+                "Bienvenue sur l'API MeetMe - Documentation OpenAPI disponible sur /docs/openapi.yaml",
                 status = HttpStatusCode.OK
             )
         }
