@@ -223,6 +223,52 @@ Le service ConversationService assure :
 Les coordonnées personnelles des profils ne sont
 pas incluses dans le prompt.
 
+### Étape 7 — API REST de messagerie intelligente
+
+Le backend Ktor expose de nouveaux endpoints permettant aux
+utilisateurs authentifiés de discuter avec leurs profils favoris.
+
+#### Endpoints
+
+| Méthode | Endpoint | Description |
+|---|---|---|
+| POST | /api/v1/chat/{profileId}/messages | Envoyer un message et obtenir une réponse IA |
+| GET | /api/v1/chat/{profileId}/messages | Récupérer l'historique des messages |
+| DELETE | /api/v1/chat/{profileId} | Supprimer une conversation |
+
+#### Fonctionnalités
+
+- Authentification JWT.
+- Vérification de l'appartenance du profil aux favoris.
+- Génération de réponses personnalisées avec Gemini.
+- Prise en compte de la personnalité, de la biographie et des intérêts.
+- Conservation de l'historique dans SQLite.
+- Pagination de l'historique par curseur.
+- Isolation des conversations entre les comptes utilisateurs.
+- Gestion des erreurs de validation et des erreurs du service IA.
+
+#### Configuration
+
+Variables d'environnement nécessaires au lancement :
+
+- GEMINI_API_KEY : clé API Gemini.
+- GEMINI_MODEL : modèle de génération utilisé.
+- DATABASE_PATH : chemin de la base de données SQLite.
+
+Le modèle choisi est gemini-3.5-flash-lite.
+
+La clé API est conservée exclusivement côté backend et ne doit
+jamais être publiée sur GitHub.
+
+#### Choix techniques
+
+L'intégration repose sur une architecture en couches séparant
+les routes REST, les services métier, les repositories et le
+client Gemini.
+
+Cette séparation facilite les tests, la maintenance et le
+remplacement éventuel du fournisseur d'intelligence artificielle.
+
 #### Possibilités d'évolution
 
 - Mémoire conversationnelle à long terme.

@@ -1,12 +1,14 @@
 package fr.unica.miage.komeet.plugins
 
 import fr.unica.miage.komeet.api.auth.authRoutes
+import fr.unica.miage.komeet.api.chat.chatRoutes
 import fr.unica.miage.komeet.api.favorites.favoriteRoutes
 import fr.unica.miage.komeet.api.health.healthRoutes
 import fr.unica.miage.komeet.api.preferences.preferencesRoutes
 import fr.unica.miage.komeet.api.profiles.profileRoutes
 import fr.unica.miage.komeet.api.users.userRoutes
 import fr.unica.miage.komeet.application.auth.AuthService
+import fr.unica.miage.komeet.application.chat.ConversationService
 import fr.unica.miage.komeet.application.favorites.FavoriteService
 import fr.unica.miage.komeet.application.preferences.PreferencesService
 import fr.unica.miage.komeet.application.profiles.ProfileService
@@ -30,9 +32,12 @@ fun Application.configureRouting(
     userService: UserService,
     profileService: ProfileService,
     favoriteService: FavoriteService,
-    preferencesService: PreferencesService
+    preferencesService: PreferencesService,
+    conversationService: ConversationService? = null
 ) {
+
     install(CORS) {
+
         allowMethod(HttpMethod.Options)
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
@@ -54,6 +59,7 @@ fun Application.configureRouting(
     }
 
     routing {
+
         get("/") {
             call.respondText(
                 "Bienvenue sur l'API KoMeet - Documentation OpenAPI disponible sur /docs/openapi.yaml",
@@ -62,28 +68,51 @@ fun Application.configureRouting(
         }
 
         get("/docs/openapi.yaml") {
+
             val file = File("docs/openapi.yaml")
+
             if (file.exists()) {
                 call.respondFile(file)
             } else {
-                call.respondText("Fichier OpenAPI non trouvé", status = HttpStatusCode.NotFound)
+                call.respondText(
+                    "Fichier OpenAPI non trouvé",
+                    status = HttpStatusCode.NotFound
+                )
             }
         }
 
         get("/openapi.yaml") {
+
             val file = File("docs/openapi.yaml")
+
             if (file.exists()) {
                 call.respondFile(file)
             } else {
-                call.respondText("Fichier OpenAPI non trouvé", status = HttpStatusCode.NotFound)
+                call.respondText(
+                    "Fichier OpenAPI non trouvé",
+                    status = HttpStatusCode.NotFound
+                )
             }
         }
 
+        // TP2 routes
+
         healthRoutes(profileService)
+
         authRoutes(authService)
+
         userRoutes(userService)
+
         profileRoutes(profileService)
+
         favoriteRoutes(favoriteService)
+
         preferencesRoutes(preferencesService)
+
+        // TD3 - AI chat routes
+
+        if (conversationService != null) {
+            chatRoutes(conversationService)
+        }
     }
 }
