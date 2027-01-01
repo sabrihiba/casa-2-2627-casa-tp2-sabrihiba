@@ -13,6 +13,12 @@ import fr.unica.miage.komeet.data.remote.dto.RegisterRequest
 import fr.unica.miage.komeet.data.remote.dto.UpdatePreferencesRequest
 import fr.unica.miage.komeet.data.remote.dto.UserDto
 import io.ktor.client.HttpClient
+import io.ktor.http.encodeURLPathPart
+import fr.unica.miage.komeet.data.remote.dto.ChatExchangeDto
+import fr.unica.miage.komeet.data.remote.dto.ChatHistoryDto
+import fr.unica.miage.komeet.data.remote.dto.ConversationListDto
+import fr.unica.miage.komeet.data.remote.dto.DeleteConversationDto
+import fr.unica.miage.komeet.data.remote.dto.SendChatMessage
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -83,7 +89,7 @@ class KoMeetRemoteSource(private val client: HttpClient) {
     }
 
     suspend fun getMe(): UserDto {
-        val response = client.get("users/me")
+        val response = client.get("users/me") { authenticated() }
         return handleResponse(response)
     }
 
@@ -123,6 +129,7 @@ class KoMeetRemoteSource(private val client: HttpClient) {
     // --- FAVORITES ---
     suspend fun getFavorites(page: Int = 1, pageSize: Int = 20): PaginatedFavoritesResponse {
         val response = client.get("favorites") {
+            authenticated()
             parameter("page", page)
             parameter("pageSize", pageSize)
         }
@@ -130,23 +137,46 @@ class KoMeetRemoteSource(private val client: HttpClient) {
     }
 
     suspend fun addFavorite(profileId: String): FavoriteDto {
-        val response = client.post("favorites/$profileId")
+        val response = client.post("favorites/${profileId.encodeURLPathPart()}") { authenticated() }
         return handleResponse(response)
     }
 
     suspend fun removeFavorite(profileId: String): MessageResponse {
-        val response = client.delete("favorites/$profileId")
+        val response = client.delete("favorites/${profileId.encodeURLPathPart()}") { authenticated() }
         return handleResponse(response)
     }
 
+    suspend fun getMessages(profileId: String, beforeId: Long?): ChatHistoryDto =
+        handleResponse(client.get("chat/${profileId.encodeURLPathPart()}/messages") {
+            authenticated()
+            parameter("limit", 30)
+            beforeId?.let { parameter("beforeId", it) }
+        })
+
+    suspend fun sendMessage(profileId: String, request: SendChatMessage): ChatExchangeDto =
+        handleResponse(client.post("chat/${profileId.encodeURLPathPart()}/messages") {
+            authenticated()
+            setBody(request)
+        })
+
+    suspend fun deleteConversation(profileId: String): DeleteConversationDto =
+        handleResponse(client.delete("chat/${profileId.encodeURLPathPart()}") { authenticated() })
+
+    suspend fun getConversations(beforeId: Long?): ConversationListDto =
+        handleResponse(client.get("chat") {
+            authenticated()
+            beforeId?.let { parameter("beforeId", it) }
+        })
+
     // --- PREFERENCES ---
     suspend fun getPreferences(): PreferencesDto {
-        val response = client.get("preferences")
+        val response = client.get("preferences") { authenticated() }
         return handleResponse(response)
     }
 
     suspend fun updatePreferences(request: UpdatePreferencesRequest): PreferencesDto {
         val response = client.put("preferences") {
+            authenticated()
             setBody(request)
         }
         return handleResponse(response)

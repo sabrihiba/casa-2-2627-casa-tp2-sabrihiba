@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFFC4B5FD),
     secondary = Color(0xFFF9A8D4),
-    tertiary = Color(0xFFA78BFA),
+    tertiary = Color(0xFF72DDCF),
 
     background = DarkGray,
     surface = Color(0xFF231D33),
@@ -25,7 +25,7 @@ private val DarkColorScheme = darkColorScheme(
 
     onPrimary = Color(0xFF32136B),
     onSecondary = Color(0xFF500724),
-    onTertiary = Color(0xFF32136B),
+    onTertiary = Color(0xFF093A34),
 
     onPrimaryContainer = Color(0xFFEDE9FE),
     onSecondaryContainer = Color(0xFFFCE7F3),
@@ -39,9 +39,9 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = TinderFlame,
-    secondary = TinderCoral,
-    tertiary = Color(0xFF6D28D9),
+    primary = BrandViolet,
+    secondary = BrandPink,
+    tertiary = Color(0xFF06796D),
 
     background = LightGray,
     surface = CardBackground,
@@ -66,7 +66,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 // Formes arrondies des composants
-private val KoMeetShapes = Shapes(
+private val MeetMeShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
@@ -75,7 +75,7 @@ private val KoMeetShapes = Shapes(
 )
 
 @Composable
-fun KoMeetTheme(
+fun MeetMeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
@@ -88,7 +88,7 @@ fun KoMeetTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        shapes = KoMeetShapes,
+        shapes = MeetMeShapes,
         content = content
     )
 }

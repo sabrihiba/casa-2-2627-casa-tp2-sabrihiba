@@ -14,12 +14,22 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "2.0.0"
+        val apiBaseUrl = providers.gradleProperty("meetmeApiUrl").orElse("http://10.0.2.2:8080").get()
+        require(apiBaseUrl.matches(Regex("https?://[A-Za-z0-9.:-]+"))) {
+            "meetmeApiUrl doit contenir le protocole, l’hôte et éventuellement le port."
+        }
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            if (providers.gradleProperty("meetmeValidationInstall").orNull == "true") {
+                applicationIdSuffix = ".validation"
+            }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -37,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

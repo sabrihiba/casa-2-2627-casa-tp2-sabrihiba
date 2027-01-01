@@ -7,14 +7,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import fr.unica.miage.komeet.navigation.KoMeetNavHost
-import fr.unica.miage.komeet.ui.theme.KoMeetTheme
+import fr.unica.miage.komeet.ui.theme.MeetMeTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            KoMeetTheme {
+            MeetMeTheme {
                 KoMeetNavHost(modifier = Modifier.fillMaxSize())
             }
         }

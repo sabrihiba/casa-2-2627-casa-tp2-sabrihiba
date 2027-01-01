@@ -1,4 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.KoMeet" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="meetme_splash">#F8F5FF</color>
+    <style name="Theme.MeetMe" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/meetme_splash</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

@@ -16,13 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,27 +50,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import fr.unica.miage.komeet.ui.components.CharacterPortrait
+import fr.unica.miage.komeet.ui.components.MeetMeLogo
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.widthIn
 import fr.unica.miage.komeet.data.remote.dto.ProfileDto
 import fr.unica.miage.komeet.ui.theme.LikeGreen
 import fr.unica.miage.komeet.ui.theme.PassRed
-import fr.unica.miage.komeet.ui.theme.TinderCoral
-import fr.unica.miage.komeet.ui.theme.TinderFlame
 import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoveryScreen(
     viewModel: DiscoveryViewModel,
-    onNavigateToFavorites: () -> Unit,
-    onNavigateToPreferences: () -> Unit,
     onNavigateToDetail: (String) -> Unit,
-    onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -95,51 +91,15 @@ fun DiscoveryScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Favorite,
-                            contentDescription = null,
-                            tint = TinderFlame,
-                            modifier = Modifier.size(28.dp)
-                        )
+                        MeetMeLogo(Modifier.size(34.dp))
 
                         Spacer(modifier = Modifier.size(8.dp))
 
                         Text(
-                            text = "KoMeet",
+                            text = "MeetMe",
                             fontWeight = FontWeight.ExtraBold,
-                            color = TinderFlame,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 24.sp
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = onNavigateToFavorites
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Favorite,
-                            contentDescription = "Mes Favoris",
-                            tint = TinderCoral
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onNavigateToPreferences
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Préférences",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { viewModel.logout(onLogout) }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Déconnexion",
-                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -162,7 +122,7 @@ fun DiscoveryScreen(
                 // Chargement des profils
                 uiState.isLoading -> {
                     CircularProgressIndicator(
-                        color = TinderFlame
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -191,7 +151,7 @@ fun DiscoveryScreen(
                 // Affichage du profil courant
                 uiState.currentProfile != null -> {
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.widthIn(max = 540.dp).fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -365,9 +325,7 @@ fun DiscoveryScreen(
 }
 
 
-// Jalon 1 : Affichage de la carte de profil
-// Jalon 2 : Indicateurs visuels LIKE et NOPE
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileCard(
     profile: ProfileDto,
@@ -389,12 +347,7 @@ fun ProfileCard(
         ) {
 
             // Photo de profil
-            AsyncImage(
-                model = profile.pictureUrl,
-                contentDescription = "${profile.firstName} ${profile.lastName}",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            CharacterPortrait(profile, Modifier.fillMaxSize())
 
             // Dégradé sombre pour assurer la lisibilité du texte
             Box(
@@ -506,7 +459,7 @@ fun ProfileCard(
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
-                        tint = TinderCoral,
+                        tint = Color(0xFFF9A8D4),
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -534,7 +487,7 @@ fun ProfileCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "",
+                    text = "Personnage IA",
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -558,26 +511,22 @@ fun ProfileCard(
                     )
                 }
 
-                profile.occupation?.takeIf { it.isNotBlank() }?.let { occupation ->
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = occupation,
-                        color = Color.White.copy(alpha = 0.85f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                profile.biography?.takeIf { it.isNotBlank() }?.let { biography ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = biography,
-                        color = Color.White.copy(alpha = 0.90f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                FlowRow(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    profile.interests.orEmpty().split(',').map(String::trim).filter(String::isNotEmpty).take(3).forEach { interest ->
+                        Text(
+                            interest,
+                            Modifier.background(Color(0xFF3F2A59), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

@@ -1,54 +1,66 @@
 package fr.unica.miage.komeet.data.remote
 
+import fr.unica.miage.komeet.BuildConfig
 import fr.unica.miage.komeet.data.local.SessionDataStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.auth.Auth
-import io.ktor.client.plugins.auth.providers.BearerTokens
-import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.statement.request
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.util.AttributeKey
 import kotlinx.serialization.json.Json
 
+private val RequiresSession = AttributeKey<Unit>("MeetMeRequiresSession")
+private val SentToken = AttributeKey<String>("MeetMeSentToken")
+
+internal fun HttpRequestBuilder.authenticated() {
+    attributes.put(RequiresSession, Unit)
+}
+
 fun createKtorClient(sessionDataStore: SessionDataStore): HttpClient {
+    val sessionPlugin = createClientPlugin("MeetMeSession") {
+        onRequest { request, _ ->
+            if (request.attributes.contains(RequiresSession)) {
+                sessionDataStore.getAccessToken()?.let { token ->
+                    request.attributes.put(SentToken, token)
+                    request.bearerAuth(token)
+                }
+            }
+        }
+        onResponse { response ->
+            if (response.status == HttpStatusCode.Unauthorized) {
+                response.request.attributes.getOrNull(SentToken)?.let { token ->
+                    sessionDataStore.expireIfCurrent(token)
+                }
+            }
+        }
+    }
+
     return HttpClient(OkHttp) {
+        followRedirects = false
         defaultRequest {
-            url("http://10.0.2.2:8080/api/v1/")
+            url("${BuildConfig.API_BASE_URL}/api/v1/")
             contentType(ContentType.Application.Json)
+        }
+        install(sessionPlugin)
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 75_000
+            socketTimeoutMillis = 75_000
         }
         install(ContentNegotiation) {
             json(Json {
                 ignoreUnknownKeys = true
-                isLenient = true
                 coerceInputValues = true
-                prettyPrint = false
             })
-        }
-        install(Auth) {
-            bearer {
-                loadTokens {
-                    val token = sessionDataStore.getAccessToken()
-                    if (!token.isNullOrBlank()) {
-                        BearerTokens(accessToken = token, refreshToken = "")
-                    } else {
-                        null
-                    }
-                }
-                sendWithoutRequest { request ->
-                    // Do not send auth token for login, register or health
-                    val path = request.url.encodedPath
-                    !path.contains("auth/login") && !path.contains("auth/register") && !path.contains("health")
-                }
-            }
-        }
-        install(Logging) {
-            level = LogLevel.INFO
         }
     }
 }

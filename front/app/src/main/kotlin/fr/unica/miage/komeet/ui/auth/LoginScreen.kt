@@ -1,8 +1,11 @@
 package fr.unica.miage.komeet.ui.auth
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import fr.unica.miage.komeet.ui.components.MeetMeLogo
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,14 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -41,7 +42,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -51,15 +51,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import fr.unica.miage.komeet.ui.theme.TinderCoral
-import fr.unica.miage.komeet.ui.theme.TinderFlame
-import fr.unica.miage.komeet.ui.theme.TinderOrange
 
 @Composable
 fun LoginScreen(
     viewModel: LoginViewModel,
     onNavigateToRegister: () -> Unit,
     onLoginSuccess: () -> Unit,
+    sessionExpired: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -71,12 +69,8 @@ fun LoginScreen(
         }
     }
 
-    val gradient = Brush.linearGradient(
-        colors = listOf(TinderFlame, TinderCoral, TinderOrange)
-    )
-
     Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().safeDrawingPadding().imePadding(),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
@@ -87,41 +81,35 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Header Logo façon flamme Tinder
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(gradient, shape = CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Favorite,
-                    contentDescription = "KoMeet Logo",
-                    tint = Color.White,
-                    modifier = Modifier.size(44.dp)
-                )
-            }
+            MeetMeLogo(Modifier.size(80.dp))
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "KoMeet",
+                text = "MeetMe",
                 style = MaterialTheme.typography.headlineLarge,
-                color = TinderFlame,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.ExtraBold
             )
 
             Text(
-                text = "Trouvez votre match en un swipe",
+                text = "Rencontrez des personnages et découvrez leurs histoires",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Card du formulaire
+            if (sessionExpired) {
+                Text(
+                    "Votre session a expiré. Reconnectez-vous pour retrouver vos conversations.",
+                    Modifier.widthIn(max = 460.dp).padding(bottom = 14.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -166,7 +154,7 @@ fun LoginScreen(
                         onValueChange = viewModel::onEmailChange,
                         label = { Text("Adresse e-mail") },
                         leadingIcon = {
-                            Icon(Icons.Default.Email, contentDescription = null, tint = TinderCoral)
+                            Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -185,7 +173,7 @@ fun LoginScreen(
                         onValueChange = viewModel::onPasswordChange,
                         label = { Text("Mot de passe") },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = TinderCoral)
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                         },
                         trailingIcon = {
                             IconButton(onClick = viewModel::togglePasswordVisibility) {
@@ -219,8 +207,8 @@ fun LoginScreen(
                             .height(50.dp),
                         shape = RoundedCornerShape(25.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = TinderFlame,
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         if (uiState.isLoading) {
@@ -252,7 +240,7 @@ fun LoginScreen(
                         TextButton(onClick = onNavigateToRegister) {
                             Text(
                                 text = "S'inscrire",
-                                color = TinderFlame,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
                         }

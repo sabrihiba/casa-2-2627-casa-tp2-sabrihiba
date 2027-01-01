@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,16 +49,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import fr.unica.miage.komeet.ui.components.CharacterPortrait
 import fr.unica.miage.komeet.data.remote.dto.ProfileDto
 import fr.unica.miage.komeet.ui.theme.LikeGreen
-import fr.unica.miage.komeet.ui.theme.TinderCoral
-import fr.unica.miage.komeet.ui.theme.TinderFlame
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,7 +139,7 @@ fun ProfileDetailScreen(
                 uiState.isLoading -> {
 
                     CircularProgressIndicator(
-                        color = TinderFlame
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -199,7 +197,7 @@ fun ProfileDetailScreen(
                                         "${profile.lastName}, " +
                                         "${profile.age} ans, " +
                                         "de ${profile.location.city} " +
-                                        "sur KoMeet, un personnage virtuel !"
+                                        "sur MeetMe, un personnage virtuel !"
 
                             val intent = Intent(
                                 Intent.ACTION_SEND
@@ -221,7 +219,8 @@ fun ProfileDetailScreen(
                             )
                         },
 
-                        onBack = onBack
+                        onBack = onBack,
+                        modifier = Modifier.widthIn(max = 650.dp)
                     )
                 }
 
@@ -275,15 +274,8 @@ fun ProfileDetailContent(
     ) {
 
         // Grande photo du profil
-        AsyncImage(
-
-            model = profile.pictureUrl,
-
-            contentDescription =
-                "${profile.firstName} ${profile.lastName}",
-
-            contentScale = ContentScale.Crop,
-
+        CharacterPortrait(
+            profile = profile,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(340.dp)
@@ -310,7 +302,7 @@ fun ProfileDetailContent(
         Text(
             text = "${profile.age} ans",
             style = MaterialTheme.typography.titleLarge,
-            color = TinderFlame
+            color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(
@@ -325,7 +317,7 @@ fun ProfileDetailContent(
             Icon(
                 imageVector = Icons.Default.LocationOn,
                 contentDescription = null,
-                tint = TinderCoral
+                tint = MaterialTheme.colorScheme.secondary
             )
 
             Spacer(
@@ -372,7 +364,7 @@ fun ProfileDetailContent(
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = TinderFlame
+                        tint = MaterialTheme.colorScheme.primary
                     )
 
                     Spacer(
@@ -410,15 +402,8 @@ fun ProfileDetailContent(
                     value = gender
                 )
 
-                DetailInfoRow(
-                    label = "Email",
-                    value = profile.email ?: "Non renseigné"
-                )
-
-                DetailInfoRow(
-                    label = "Téléphone",
-                    value = profile.phone ?: "Non renseigné"
-                )
+                profile.email?.let { DetailInfoRow(label = "Email fictif", value = it) }
+                profile.phone?.let { DetailInfoRow(label = "Téléphone fictif", value = it) }
             }
         }
 
@@ -452,7 +437,7 @@ fun ProfileDetailContent(
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
-                        tint = TinderFlame
+                        tint = MaterialTheme.colorScheme.primary
                     )
 
                     Spacer(
@@ -460,7 +445,7 @@ fun ProfileDetailContent(
                     )
 
                     Text(
-                        text = "Adresse postale",
+                        text = "Localisation du personnage",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -673,7 +658,7 @@ private fun CharacterDetailsCard(profile: ProfileDto) {
                 shape = RoundedCornerShape(50)
             ) {
                 Text(
-                    text = "",
+                    text = "Personnage IA",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.labelMedium,

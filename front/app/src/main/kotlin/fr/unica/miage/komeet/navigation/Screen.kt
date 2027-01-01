@@ -25,6 +25,12 @@ sealed interface Screen : NavKey {
     @Serializable
     data object Favorites : Screen
 
+    @Serializable
+    data object Messages : Screen
+
+    @Serializable
+    data class Chat(val profileId: String) : Screen
+
     /** Écran de détail d'un profil sélectionné (à réaliser par les étudiants) */
     @Serializable
     data class ProfileDetail(val profileId: String) : Screen

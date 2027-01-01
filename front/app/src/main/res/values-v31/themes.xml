@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.MeetMe" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/meetme_splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/meetme_mark</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

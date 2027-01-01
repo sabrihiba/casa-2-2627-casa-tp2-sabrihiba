@@ -8,6 +8,10 @@ import fr.unica.miage.komeet.data.repository.AuthRepository
 import fr.unica.miage.komeet.data.repository.AuthRepositoryImpl
 import fr.unica.miage.komeet.data.repository.ProfileRepository
 import fr.unica.miage.komeet.data.repository.ProfileRepositoryImpl
+import fr.unica.miage.komeet.data.repository.ChatRepository
+import fr.unica.miage.komeet.data.repository.ChatRepositoryImpl
+import fr.unica.miage.komeet.ui.chat.ChatViewModel
+import fr.unica.miage.komeet.ui.chat.ConversationsViewModel
 import fr.unica.miage.komeet.ui.auth.LoginViewModel
 import fr.unica.miage.komeet.ui.auth.RegisterViewModel
 import fr.unica.miage.komeet.ui.discovery.DiscoveryViewModel
@@ -43,6 +47,10 @@ val appModule = module {
     single<ProfileRepository> {
         ProfileRepositoryImpl(get())
     }
+
+    single<ChatRepository> { ChatRepositoryImpl(get()) }
+    viewModel { (profileId: String) -> ChatViewModel(profileId, get(), get()) }
+    viewModel { ConversationsViewModel(get()) }
 
     // Authentification
     viewModel {

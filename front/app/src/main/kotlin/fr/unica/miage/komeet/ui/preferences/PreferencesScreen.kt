@@ -7,8 +7,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -21,15 +20,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import fr.unica.miage.komeet.ui.theme.TinderCoral
-import fr.unica.miage.komeet.ui.theme.TinderFlame
 import kotlin.math.roundToInt
+import fr.unica.miage.komeet.ui.components.MeetMeLogo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreferencesScreen(
     viewModel: PreferencesViewModel,
-    onBack: () -> Unit,
+    onLogout: () -> Unit,
     onPreferencesSaved: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -69,18 +67,18 @@ fun PreferencesScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Préférences",
+                        text = "Profil et préférences",
                         fontWeight = FontWeight.ExtraBold
                     )
                 },
-                navigationIcon = {
+                actions = {
                     IconButton(
-                        onClick = onBack,
+                        onClick = onLogout,
                         enabled = !uiState.isSaving
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = "Déconnexion"
                         )
                     }
                 }
@@ -97,7 +95,7 @@ fun PreferencesScreen(
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
-                    color = TinderFlame
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -121,7 +119,7 @@ fun PreferencesScreen(
                         .clip(RoundedCornerShape(28.dp))
                         .background(
                             Brush.linearGradient(
-                                listOf(TinderFlame, TinderCoral)
+                                listOf(Color(0xFF452282), Color(0xFF752454))
                             )
                         )
                         .padding(24.dp),
@@ -130,22 +128,17 @@ fun PreferencesScreen(
                         Arrangement.spacedBy(12.dp)
                 ) {
 
-                    Icon(
-                        Icons.Default.Favorite,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    MeetMeLogo(Modifier.size(38.dp))
 
                     Text(
-                        text = "À chacun son match.",
+                        text = "Vos préférences",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White
                     )
 
                     Text(
-                        text = "Personnalisez vos rencontres selon vos envies.",
+                        text = "Choisissez les personnages que vous souhaitez découvrir.",
                         color = Color.White.copy(alpha = 0.9f),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -207,7 +200,7 @@ fun PreferencesScreen(
 
                         Text(
                             text = "${uiState.minAge} - ${uiState.maxAge} ans",
-                            color = TinderFlame,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -227,8 +220,8 @@ fun PreferencesScreen(
                         enabled = !uiState.isSaving,
 
                         colors = SliderDefaults.colors(
-                            thumbColor = TinderFlame,
-                            activeTrackColor = TinderFlame
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary
                         )
                     )
 
@@ -265,7 +258,7 @@ fun PreferencesScreen(
                             Icon(
                                 Icons.Default.LocationOn,
                                 contentDescription = null,
-                                tint = TinderFlame
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         },
 
@@ -295,8 +288,8 @@ fun PreferencesScreen(
                     shape = RoundedCornerShape(18.dp),
 
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = TinderFlame,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
 
@@ -333,14 +326,14 @@ fun PreferencesScreen(
                     Icon(
                         Icons.Default.Refresh,
                         contentDescription = null,
-                        tint = TinderFlame
+                        tint = MaterialTheme.colorScheme.primary
                     )
 
                     Spacer(Modifier.width(8.dp))
 
                     Text(
                         text = "Réinitialiser les filtres",
-                        color = TinderFlame
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -428,7 +421,7 @@ private fun GenderOption(
         shape = RoundedCornerShape(16.dp),
 
         color = if (selected) {
-            TinderFlame.copy(alpha = 0.12f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         } else {
             MaterialTheme.colorScheme.surfaceVariant
                 .copy(alpha = 0.5f)
@@ -452,7 +445,7 @@ private fun GenderOption(
                     fontWeight = FontWeight.Bold,
 
                     color = if (selected) {
-                        TinderFlame
+                        MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     }
@@ -473,7 +466,7 @@ private fun GenderOption(
                 enabled = enabled,
 
                 colors = RadioButtonDefaults.colors(
-                    selectedColor = TinderFlame
+                    selectedColor = MaterialTheme.colorScheme.primary
                 )
             )
         }

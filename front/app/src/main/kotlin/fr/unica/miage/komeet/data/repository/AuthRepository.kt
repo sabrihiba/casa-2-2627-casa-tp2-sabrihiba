@@ -5,6 +5,7 @@ import fr.unica.miage.komeet.data.remote.KoMeetRemoteSource
 import fr.unica.miage.komeet.data.remote.dto.LoginRequest
 import fr.unica.miage.komeet.data.remote.dto.RegisterRequest
 import fr.unica.miage.komeet.data.remote.dto.UserDto
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -30,6 +31,8 @@ class AuthRepositoryImpl(
             val response = remoteSource.login(LoginRequest(email = email.trim(), password = password))
             sessionDataStore.saveSession(response.accessToken, response.user)
             Result.success(response.user)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -46,6 +49,8 @@ class AuthRepositoryImpl(
             )
             sessionDataStore.saveSession(response.accessToken, response.user)
             Result.success(response.user)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -53,13 +58,10 @@ class AuthRepositoryImpl(
 
     override suspend fun logout(): Result<Unit> {
         return try {
-            try {
-                remoteSource.logout()
-            } catch (_: Exception) {
-                // Logout endpoint call is best-effort for stateless JWT
-            }
             sessionDataStore.clearSession()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
