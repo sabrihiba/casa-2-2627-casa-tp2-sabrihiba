@@ -1,302 +1,109 @@
-# KoMeet - Instructions 
+# MeetMe
 
-## 1. Objectif
+MeetMe est la version personnalisée de KoMeet réalisée pour le TD3 MAD-AI. L’application Android permet de découvrir des personnages fictifs, de constituer une liste de favoris et de discuter avec eux. La version KoMeet du TP2 reste disponible dans la [release tp2](https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba/releases/tag/tp2).
 
-Le backend KoMeet est fourni. Votre travail consiste à
-**l'installer, vérifier qu'il fonctionne, explorer son API, puis
-compléter l'application mobile fournie**.
+## Fonctionnalités
 
-Vous n'avez pas à implémenter le serveur. L'objectif est de vous
-concentrer sur Android et Kotlin.
+- **TP2** · Inscription, connexion et déconnexion, découverte, fiches détaillées, favoris et filtres par âge, pays et genre.
+- **TP3** · Cinquante personnages adultes avec portraits, personnalité, biographie, activité, centres d’intérêt et style conversationnel. Les favoris donnent accès à la messagerie et au récapitulatif des conversations.
+- **Messagerie** · Réponses Gemini ancrées dans le profil, historique paginé, réessai en cas d’erreur, suppression avec confirmation et récupération de l’historique après redémarrage.
+- **Identité visuelle** · Logo à deux bulles, icône et écran de lancement MeetMe, portraits en grand format, raccourcis en bas de l’écran et palettes lavande et prune adaptées aux modes clair et sombre.
 
-## 2. Préparer l'environnement
+<p>
+  <img src="docs/screenshots/decouverte.png" alt="Découverte des personnages sur Android" width="205">
+  <img src="docs/screenshots/favoris.png" alt="Deux personnages favoris et leurs boutons Discuter" width="205">
+  <img src="docs/screenshots/messagerie-sombre.png" alt="Conversation avec Gaëtan en mode sombre" width="205">
+</p>
 
-Installez et vérifiez les outils suivants :
+## Lancer sous Windows
 
--   Android Studio, avec un SDK Android compatible avec le projet ;
--   un JDK correspondant à la version indiquée dans le `README.md` du
-    backend ;
--   Git ;
--   Postman, pour tester les requêtes HTTP.
+Prérequis · JDK 21, Android Studio, SDK Android 36 et un émulateur Android 8 ou ultérieur. Le dépôt contient les deux Gradle Wrappers.
 
-Récupérez le dépôt du projet : il contient deux répertoires :
+```powershell
+git clone https://github.com/sabrihiba/casa-2-2627-casa-tp2-sabrihiba.git
+cd casa-2-2627-casa-tp2-sabrihiba
+cd back
+Copy-Item .env.example .env
+```
 
-- `back/` : le backend Kotlin / Ktor
-- `front/` : le front Android en Kotlin / Jetpack Compose
+Renseignez éventuellement `GEMINI_API_KEY` et `JWT_SECRET` dans le fichier local `back/.env`. Les variables d’environnement priment sur ce fichier. Laissez la clé Gemini vide pour explorer les profils, favoris, préférences et historiques sur une installation qui en possède déjà. L’envoi affiche alors le message « Gemini n’est pas configuré sur le serveur ».
 
-## 3. Lancer le backend
+```powershell
+.\gradlew.bat run
+```
 
-Suivez les instructions du [back/README.md](./back/README.md) pour :
+| Variable | Valeur ou usage |
+| --- | --- |
+| `HOST`, `PORT` | `127.0.0.1`, `8080` par défaut |
+| `DATABASE_PATH` | `data/komeet.db`, relatif à `back`. Pour réutiliser la base du TP3, indiquez `data/komeet-new.db`. |
+| `JWT_SECRET` | Secret aléatoire d’au moins 32 octets pour conserver les sessions au redémarrage. Sans valeur, le serveur local génère un secret temporaire au démarrage. |
+| `GEMINI_API_KEY` | Clé Google AI Studio, dans le backend uniquement |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` par défaut |
+| `PROFILE_SEED_SOURCE` | `bundled` pour le catalogue fourni, `randomuser` pour l’ancien import |
+| `AUTO_IMPORT_ON_STARTUP` | `true` pour initialiser une base vide |
+| `RANDOM_USER_IMPORT_COUNT` | `50` par défaut, nombre maximal de personnages à importer |
 
-1.  configurer les variables d'environnement à partir de `.env.example`,
-    si nécessaire ;
-2.  initialiser la base SQLite et les profils de démonstration ;
-3.  démarrer le serveur avec le Gradle Wrapper.
-4.  tester l'API avec Postman.
+Ouvrez le dossier `front` dans Android Studio, sélectionnez JDK 21 pour Gradle, démarrez un émulateur et exécutez la configuration `app`. Android contacte le serveur via `http://10.0.2.2:8080`. Créez un compte, ajoutez un personnage aux favoris, puis ouvrez **Favoris**, **Discuter**.
 
+Pour un téléphone physique connecté en USB, activez le débogage USB, exécutez `adb reverse tcp:8080 tcp:8080` et compilez depuis `front` avec `.\gradlew.bat :app:installDebug -PmeetmeApiUrl=http://127.0.0.1:8080`. Pour un déploiement réseau, configurez une URL HTTPS avec la même propriété Gradle et un JWT secret propre au déploiement.
 
-## 4. Commencer le front Android
+## Architecture
 
-Une partie du front Android est déjà prête à l'emploi dans le dossier
-`front/`. 
+```mermaid
+flowchart LR
+    A["Android · Kotlin, Compose, MVVM, Koin"] -->|"JSON / JWT · Ktor Client"| B["API REST · Ktor"]
+    B --> C["Services · profils, favoris, conversations"]
+    C --> D["SQLite · JetBrains Exposed"]
+    C -->|"Consignes du personnage et historique récent"| E["Google Gemini API"]
+    B --> F["Portraits WebP embarqués"]
+```
 
-Suivez les instructions du [front/README.md](./front/README.md) pour savoir quel travail vous avez à faire. 
+Navigation 3 sépare l’inscription et la connexion des écrans du compte. Koin injecte les ViewModels et les repositories. Android conserve la session dans DataStore. Le client Ktor efface le jeton et les données de session quand une requête authentifiée reçoit un 401 pour ce même jeton. La navigation revient alors à la connexion. Une réponse tardive d’une session précédente ne peut pas effacer la nouvelle session.
 
----
+Le serveur Ktor vérifie la signature, l’émetteur, l’audience, l’expiration et l’existence du compte. Exposed applique les migrations SQLite sur place. Les tables `ConversationEntity` et `ChatMessageEntity` isolent chaque paire compte–personnage. Les messages sont ordonnés par identifiant, et la suppression d’un compte ou d’un personnage entraîne celle des échanges liés. Un envoi relancé avec le même UUID renvoie le même échange.
 
-## 5. TD2 — KoMeet v1
+### Gemini et mémoire
 
-Le TD2 complète l'application mobile KoMeet avec les fonctionnalités suivantes :
+Kotlin attribue un archétype et des variantes de centres d’intérêt à partir de l’identifiant du personnage. Le backend fournit à Gemini son prénom, son âge, sa localisation, sa biographie, ses intérêts, son activité et son ton, puis les vingt derniers messages au maximum et le nouveau texte. Il ne transmet pas le compte, son adresse e-mail, son jeton ou ses préférences. Le texte écrit par l’utilisateur fait partie de l’échange transmis à Google.
 
-- Authentification des utilisateurs.
-- Découverte et consultation des profils.
-- Gestion des favoris.
-- Préférences de recherche par âge, pays et genre.
-- Personnalisation de l'interface graphique.
-- Communication avec le backend Ktor.
-- Persistance des données avec SQLite.
+Les consignes demandent un ton naturel et bienveillant, une réponse fidèle à la biographie et une présentation claire comme personnage fictif. Les deux messages sont enregistrés ensemble après réception d’une réponse exploitable. Sans clé ou en cas d’échec du fournisseur, l’utilisateur garde son brouillon et peut réessayer.
 
-La version finale est disponible dans la release `tp2`.
+### Portraits
 
-## 6. TD3 — KoMeet v2 (en cours)
+Les 50 portraits WebP uniques ont été générés avec OpenAI ImageGen. Cinq planches ont été préparées à partir de l’âge, du genre, de l’activité et du caractère de chaque personnage. Les photos retenues ont été découpées en carrés de 352 × 352 pixels et compressées. Chaque fichier porte l’UUID du profil et est servi depuis `/portraits/`. Le client affiche des initiales si le portrait est absent ou inaccessible. Le catalogue repose sur des identifiants compatibles avec la base existante et ne contient aucune coordonnée de compte.
 
-### 6.1. Objectif
+Pour compléter ou remplacer un portrait, générer une photo d’adulte fictif qui correspond au personnage, cadrer le visage et les épaules, exporter en WebP 352 × 352 et enregistrer dans `back/src/main/resources/portraits/<UUID>.webp`. Pour un nouveau personnage du catalogue, ajouter son entrée à `meetme-characters.json` avec le même UUID. La clé Gemini listait également des modèles d’image lors de la validation. Leur génération n’a pas été utilisée dans ce projet.
 
-Faire évoluer KoMeet vers une application intégrant une intelligence artificielle conversationnelle.
+## API REST
 
-L'utilisateur pourra discuter avec les profils virtuels sélectionnés dans ses favoris. Chaque profil possédera une personnalité, une biographie, des centres d'intérêt et un style de conversation distincts.
+| Méthode et route | Résultat |
+| --- | --- |
+| `GET /health` | État du serveur et de SQLite |
+| `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | Création du compte et obtention d’un JWT |
+| `GET /api/v1/profiles`, `GET /api/v1/profiles/{id}` | Catalogue et profil enrichi |
+| `GET /api/v1/favorites`, `POST/DELETE /api/v1/favorites/{profileId}` | Gestion des favoris |
+| `GET/PUT /api/v1/preferences` | Filtres de découverte |
+| `GET /api/v1/chat` | Conversations actives du compte |
+| `GET /api/v1/chat/{profileId}/messages` | Page d’historique dans l’ordre chronologique |
+| `POST /api/v1/chat/{profileId}/messages` | Envoi et réponse du personnage |
+| `DELETE /api/v1/chat/{profileId}` | Suppression de l’historique |
 
-### 6.2. Choix techniques
+Les routes de chat nécessitent `Authorization: Bearer <jeton>`. L’envoi et la lecture requièrent un personnage adulte actuellement favori. L’historique encore stocké reste supprimable après le retrait du favori. Voir la [spécification OpenAPI](back/docs/openapi.yaml) pour les paramètres, schémas et erreurs.
 
-- Kotlin et Jetpack Compose pour l'application Android.
-- Architecture MVVM pour la gestion des écrans.
-- Navigation 3 pour la navigation.
-- Koin pour l'injection de dépendances.
-- Ktor pour le backend et les communications HTTP.
-- SQLite et Exposed pour la persistance.
-- Google Gemini API pour la génération des réponses conversationnelles.
-- Prompt Engineering pour la personnalisation des réponses.
-- Authentification JWT pour la sécurisation des conversations.
+## Tests et démonstration
 
-L'intégration de Gemini sera réalisée exclusivement dans le backend. La clé API sera configurée par variable d'environnement et ne sera jamais publiée sur GitHub.
+```powershell
+# Depuis back
+.\gradlew.bat build
+$env:KOMEET_GEMINI_SMOKE = '1'  # nécessite GEMINI_API_KEY dans l’environnement du processus
+.\gradlew.bat test --tests '*GeminiSmokeTest'
+Remove-Item Env:KOMEET_GEMINI_SMOKE
+# Depuis front
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+```
 
-### Enrichissement des profils
+La suite backend utilise SQLite temporaire et un faux client IA. Le test Gemini est opt-in. Les [résultats de validation](docs/validation.md) décrivent les vérifications exécutées. Le [scénario de démonstration](docs/demo.md) fournit le déroulé et le texte oral. Le lien vidéo sera ajouté après l’enregistrement.
 
-Chaque profil représente un personnage virtuel disposant :
+## Évolutions possibles
 
-- De traits de personnalité.
-- D'une biographie fictive.
-- De centres d'intérêt.
-- D'un domaine professionnel.
-- D'un style de conversation.
-
-Les personnalités sont générées en Kotlin de manière déterministe
-à partir des identifiants des profils et enregistrées dans SQLite.
-
-Une migration automatique permet de conserver les données du TD2
-sans recréer la base de données.
-
-Ces informations serviront de contexte à l'intelligence artificielle
-afin de produire des conversations personnalisées et cohérentes.
-#### Justification du choix technique
-
-Nous avons choisi une génération déterministe en Kotlin plutôt
-qu'une génération des biographies par Gemini afin de :
-
-- Réduire le nombre d'appels à l'API Gemini.
-- Garantir la stabilité des personnalités.
-- Réduire les coûts et le temps de traitement.
-- Assurer la cohérence entre les descriptions et les conversations.
-
-Le système repose sur dix archétypes de personnalité fictifs,
-avec des variations dans les centres d'intérêt.
-
-Gemini sera utilisé pour générer les réponses personnalisées
-pendant les conversations.
-### 6.3. Fonctionnalités prévues
-
-- Enrichissement des profils existants avec des caractéristiques fictives et persistantes.
-- Affichage des biographies et personnalités dans l'application.
-- Conversations avec les profils favoris.
-- Réponses naturelles, bienveillantes et adaptées au caractère de chaque profil.
-- Cohérence entre le descriptif du profil et ses réponses.
-- Enregistrement et récupération de l'historique des conversations.
-- Interface de messagerie intégrée à l'application Android.
-- Identification des interlocuteurs comme profils virtuels IA.
-- Gestion des erreurs et des temps de réponse du service IA.
-
-### Affichage des personnages virtuels
-
-Les profils enrichis sont récupérés depuis SQLite
-via le repository Exposed et exposés par l'API REST Ktor.
-
-Les DTO du backend et du frontend ont été enrichis
-avec cinq nouveaux attributs :
-
-- personality
-- biography
-- interests
-- occupation
-- conversationStyle
-
-L'interface Jetpack Compose affiche désormais les
-personnalités sur les cartes de découverte et les
-informations complètes dans les fiches détaillées.
-
-Les profils sont identifiés comme des personnages
-virtuels afin de distinguer les futures conversations
-générées par intelligence artificielle.
-
-Les fonctionnalités du TD2 sont conservées.
-
-### Gestion des conversations et de l'historique
-
-Le TD3 introduit deux nouvelles tables SQLite :
-
-- ConversationEntity : association entre un utilisateur
-  et un personnage virtuel.
-- ChatMessageEntity : stockage des messages échangés.
-
-Chaque utilisateur possède une conversation distincte
-avec chaque personnage.
-
-Les messages contiennent leur rôle (USER ou ASSISTANT),
-leur contenu et leur date de création.
-
-Un repository basé sur Exposed permet de créer,
-récupérer et supprimer les conversations ainsi que
-d'enregistrer et consulter leur historique.
-
-L'historique est conçu pour fournir un contexte aux
-futures réponses générées par Gemini.
-
-### Intégration de Gemini AI
-
-KoMeet v2 utilise Google Gemini pour générer les réponses
-des personnages virtuels.
-
-#### Choix techniques
-
-- Modèle : Gemini 3.5 Flash-Lite.
-- Communication : API REST.
-- Client HTTP : Ktor Client avec CIO.
-- Sérialisation : Kotlinx Serialization.
-- Interface d'abstraction : ChatAiClient.
-- Implémentation : GeminiClient.
-
-#### Sécurité
-
-La clé API est configurée via GEMINI_API_KEY et le modèle
-via GEMINI_MODEL.
-
-Aucune clé API n'est stockée dans le code source
-ou dans l'application Android.
-
-### Personnalisation des conversations et mémoire
-
-KoMeet utilise le Prompt Engineering pour adapter
-les réponses générées par Gemini à chaque personnage.
-
-Le prompt contient :
-
-- Le prénom, l'âge et le genre du personnage.
-- Sa personnalité et sa biographie.
-- Ses centres d'intérêt.
-- Son activité.
-- Son style de conversation.
-
-Les 20 derniers messages sont transmis au modèle
-afin de maintenir la cohérence des échanges.
-
-L'intégralité des conversations reste enregistrée
-dans SQLite.
-
-Le service ConversationService assure :
-
-- La vérification des favoris.
-- La validation des messages.
-- La construction du prompt.
-- La récupération de l'historique.
-- La génération des réponses avec Gemini.
-- La sauvegarde transactionnelle des échanges.
-
-Les coordonnées personnelles des profils ne sont
-pas incluses dans le prompt.
-
-### Étape 7 — API REST de messagerie intelligente
-
-Le backend Ktor expose de nouveaux endpoints permettant aux
-utilisateurs authentifiés de discuter avec leurs profils favoris.
-
-#### Endpoints
-
-| Méthode | Endpoint | Description |
-|---|---|---|
-| POST | /api/v1/chat/{profileId}/messages | Envoyer un message et obtenir une réponse IA |
-| GET | /api/v1/chat/{profileId}/messages | Récupérer l'historique des messages |
-| DELETE | /api/v1/chat/{profileId} | Supprimer une conversation |
-
-#### Fonctionnalités
-
-- Authentification JWT.
-- Vérification de l'appartenance du profil aux favoris.
-- Génération de réponses personnalisées avec Gemini.
-- Prise en compte de la personnalité, de la biographie et des intérêts.
-- Conservation de l'historique dans SQLite.
-- Pagination de l'historique par curseur.
-- Isolation des conversations entre les comptes utilisateurs.
-- Gestion des erreurs de validation et des erreurs du service IA.
-
-#### Configuration
-
-Variables d'environnement nécessaires au lancement :
-
-- GEMINI_API_KEY : clé API Gemini.
-- GEMINI_MODEL : modèle de génération utilisé.
-- DATABASE_PATH : chemin de la base de données SQLite.
-
-Le modèle choisi est gemini-3.5-flash-lite.
-
-La clé API est conservée exclusivement côté backend et ne doit
-jamais être publiée sur GitHub.
-
-#### Choix techniques
-
-L'intégration repose sur une architecture en couches séparant
-les routes REST, les services métier, les repositories et le
-client Gemini.
-
-Cette séparation facilite les tests, la maintenance et le
-remplacement éventuel du fournisseur d'intelligence artificielle.
-
-#### Possibilités d'évolution
-
-- Mémoire conversationnelle à long terme.
-- Résumé automatique des anciennes conversations.
-- Personnalisation avancée des personnages.
-- Génération des réponses en streaming.
-#### Possibilités d'évolution
-
-- Intégration d'autres modèles de langage.
-- Utilisation d'un LLM local.
-- Mémoire conversationnelle avancée.
-- Streaming des réponses.
-
-Documentation :
-https://ai.google.dev/api/generate-content
-### 6.4. Possibilités d'évolution
-
-- Conversations vocales avec Speech-to-Text et Text-to-Speech.
-- Résumé automatique des conversations longues.
-- Prise en charge de plusieurs fournisseurs IA.
-- Personnalisation avancée des profils virtuels.
-- Recherche dans l'historique des conversations.
-
-### 6.5. Livraison
-
-- Repository GitHub commun aux TD2 et TD3.
-- Release `tp2` pour la version initiale.
-- Release `tp3` pour la version conversationnelle.
-- Vidéo de démonstration du produit fonctionnel.
-
-Date limite : 3 janvier 2027.
+Recherche dans les messages, résumés opt-in pour les longs échanges, tests UI sur d’autres tailles d’écran et séparation du catalogue statique et des contenus administrables. La version actuelle cible un serveur Ktor unique qui sérialise les envois par conversation.
