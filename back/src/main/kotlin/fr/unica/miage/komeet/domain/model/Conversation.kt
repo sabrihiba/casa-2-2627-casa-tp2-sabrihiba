@@ -21,3 +21,8 @@ data class ChatMessage(
     val content: String,
     val createdAt: Instant = Instant.now()
 )
+
+data class ChatExchange(
+    val userMessage: ChatMessage,
+    val assistantMessage: ChatMessage
+)

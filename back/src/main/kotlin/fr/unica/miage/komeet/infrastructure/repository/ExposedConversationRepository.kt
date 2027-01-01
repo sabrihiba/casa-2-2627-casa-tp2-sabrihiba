@@ -1,5 +1,6 @@
 package fr.unica.miage.komeet.infrastructure.repository
 
+import fr.unica.miage.komeet.domain.model.ChatExchange
 import fr.unica.miage.komeet.domain.model.ChatMessage
 import fr.unica.miage.komeet.domain.model.Conversation
 import fr.unica.miage.komeet.domain.model.MessageRole
@@ -40,15 +41,6 @@ class ExposedConversationRepository(
         profileId: String
     ): Conversation {
 
-        val existing = findExistingConversation(
-            userId,
-            profileId
-        )
-
-        if (existing != null) {
-            return existing
-        }
-
         require(
             Users.selectAll()
                 .where { Users.id eq userId }
@@ -65,11 +57,20 @@ class ExposedConversationRepository(
             "Profil introuvable"
         }
 
-        val conversationId = UUID.randomUUID().toString()
+        val existing = findExistingConversation(
+            userId,
+            profileId
+        )
+
+        if (existing != null) {
+            return existing
+        }
+
+        val newConversationId = UUID.randomUUID().toString()
 
         Conversations.insertIgnore {
 
-            it[Conversations.id] = conversationId
+            it[Conversations.id] = newConversationId
             it[Conversations.userId] = userId
             it[Conversations.profileId] = profileId
             it[Conversations.createdAt] =
@@ -80,7 +81,7 @@ class ExposedConversationRepository(
             userId,
             profileId
         ) ?: error(
-            "Impossible de creer la conversation"
+            "Impossible de créer la conversation"
         )
     }
 
@@ -106,6 +107,45 @@ class ExposedConversationRepository(
         )
     }
 
+    private fun insertMessage(
+        conversationId: String,
+        messageRole: MessageRole,
+        messageContent: String
+    ): ChatMessage {
+
+        val cleanContent = messageContent.trim()
+
+        require(cleanContent.isNotBlank()) {
+            "Le message ne peut pas être vide"
+        }
+
+        val createdAt = Instant.now()
+
+        val insertedId = ChatMessages.insert {
+
+            it[ChatMessages.conversationId] =
+                conversationId
+
+            it[ChatMessages.role] =
+                messageRole.name
+
+            it[ChatMessages.content] =
+                cleanContent
+
+            it[ChatMessages.createdAt] =
+                createdAt.toString()
+
+        }[ChatMessages.id]
+
+        return ChatMessage(
+            id = insertedId,
+            conversationId = conversationId,
+            role = messageRole,
+            content = cleanContent,
+            createdAt = createdAt
+        )
+    }
+
     override fun saveMessage(
         userId: String,
         profileId: String,
@@ -113,10 +153,31 @@ class ExposedConversationRepository(
         content: String
     ): ChatMessage = transaction(db) {
 
-        val cleanContent = content.trim()
+        val conversation = findOrCreate(
+            userId,
+            profileId
+        )
 
-        require(cleanContent.isNotBlank()) {
-            "Le message ne peut pas etre vide"
+        insertMessage(
+            conversationId = conversation.id,
+            messageRole = role,
+            messageContent = content
+        )
+    }
+
+    override fun saveExchange(
+        userId: String,
+        profileId: String,
+        userContent: String,
+        assistantContent: String
+    ): ChatExchange = transaction(db) {
+
+        require(userContent.isNotBlank()) {
+            "Le message utilisateur ne peut pas être vide"
+        }
+
+        require(assistantContent.isNotBlank()) {
+            "La réponse IA ne peut pas être vide"
         }
 
         val conversation = findOrCreate(
@@ -124,24 +185,21 @@ class ExposedConversationRepository(
             profileId
         )
 
-        val createdAt = Instant.now()
-
-        val insertedId = ChatMessages.insert {
-
-            it[conversationId] = conversation.id
-            it[ChatMessages.role] = role.name
-            it[ChatMessages.content] = cleanContent
-            it[ChatMessages.createdAt] =
-                createdAt.toString()
-
-        }[ChatMessages.id]
-
-        ChatMessage(
-            id = insertedId,
+        val userMessage = insertMessage(
             conversationId = conversation.id,
-            role = role,
-            content = cleanContent,
-            createdAt = createdAt
+            messageRole = MessageRole.USER,
+            messageContent = userContent
+        )
+
+        val assistantMessage = insertMessage(
+            conversationId = conversation.id,
+            messageRole = MessageRole.ASSISTANT,
+            messageContent = assistantContent
+        )
+
+        ChatExchange(
+            userMessage = userMessage,
+            assistantMessage = assistantMessage
         )
     }
 

@@ -1,5 +1,6 @@
 package fr.unica.miage.komeet.domain.repository
 
+import fr.unica.miage.komeet.domain.model.ChatExchange
 import fr.unica.miage.komeet.domain.model.ChatMessage
 import fr.unica.miage.komeet.domain.model.Conversation
 import fr.unica.miage.komeet.domain.model.MessageRole
@@ -22,6 +23,13 @@ interface ConversationRepository {
         role: MessageRole,
         content: String
     ): ChatMessage
+
+    fun saveExchange(
+        userId: String,
+        profileId: String,
+        userContent: String,
+        assistantContent: String
+    ): ChatExchange
 
     fun getHistory(
         userId: String,

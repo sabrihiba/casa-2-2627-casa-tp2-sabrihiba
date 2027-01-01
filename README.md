@@ -192,6 +192,43 @@ via GEMINI_MODEL.
 Aucune clé API n'est stockée dans le code source
 ou dans l'application Android.
 
+### Personnalisation des conversations et mémoire
+
+KoMeet utilise le Prompt Engineering pour adapter
+les réponses générées par Gemini à chaque personnage.
+
+Le prompt contient :
+
+- Le prénom, l'âge et le genre du personnage.
+- Sa personnalité et sa biographie.
+- Ses centres d'intérêt.
+- Son activité.
+- Son style de conversation.
+
+Les 20 derniers messages sont transmis au modèle
+afin de maintenir la cohérence des échanges.
+
+L'intégralité des conversations reste enregistrée
+dans SQLite.
+
+Le service ConversationService assure :
+
+- La vérification des favoris.
+- La validation des messages.
+- La construction du prompt.
+- La récupération de l'historique.
+- La génération des réponses avec Gemini.
+- La sauvegarde transactionnelle des échanges.
+
+Les coordonnées personnelles des profils ne sont
+pas incluses dans le prompt.
+
+#### Possibilités d'évolution
+
+- Mémoire conversationnelle à long terme.
+- Résumé automatique des anciennes conversations.
+- Personnalisation avancée des personnages.
+- Génération des réponses en streaming.
 #### Possibilités d'évolution
 
 - Intégration d'autres modèles de langage.
