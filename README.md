@@ -105,7 +105,7 @@ Pour compléter ou remplacer un portrait, générer une photo d’adulte fictif 
 
 Les routes de chat nécessitent `Authorization: Bearer <jeton>`. L’envoi et la lecture requièrent un personnage adulte actuellement favori. L’historique encore stocké reste supprimable après le retrait du favori. Voir la [spécification OpenAPI](back/docs/openapi.yaml) pour les paramètres, schémas et erreurs.
 
-## Tests et démonstration
+## Tests
 
 ```powershell
 # Depuis back
@@ -117,7 +117,13 @@ Remove-Item Env:KOMEET_GEMINI_SMOKE
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
 ```
 
-La suite backend utilise SQLite temporaire et un faux client IA. Le test Gemini est opt-in. Les [résultats de validation](docs/validation.md) décrivent les vérifications exécutées. Le [scénario de démonstration](docs/demo.md) fournit le déroulé et le texte oral. Le lien vidéo sera ajouté après l’enregistrement.
+La suite backend utilise SQLite temporaire et un faux client IA. Le test Gemini est opt-in. Les [résultats de validation](docs/validation.md) décrivent les vérifications exécutées.
+
+## Vidéo de démonstration
+
+[Regarder la démonstration de MeetMe sur YouTube](https://youtu.be/0j7RoKImwnc?si=xpgafhUj_SHtA2Zr)
+
+Le [scénario de démonstration](docs/demo.md) fournit le déroulé et le texte oral.
 
 ## Évolutions possibles
 
